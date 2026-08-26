@@ -426,17 +426,3 @@ flutter pub global run devtools
 5. Keep commits atomic and well-described
 
 CI enforces 2–4 on every push and pull request (`.github/workflows/ci.yml`).
-
-## 📄 License
-
-[Add your license here]
-
-## 👥 Authors
-
-[Add author information here]
-
-## 🙏 Acknowledgments
-
-- PokeAPI for providing free Pokemon data
-- Flutter and Dart teams for the amazing framework
-- BLoC library maintainers
