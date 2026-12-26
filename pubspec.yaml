@@ -1,5 +1,5 @@
 name: mobile_app_starter
-description: A new Flutter project.
+description: "Flutter starter app: a Pokédex built with BLoC and a layered architecture."
 publish_to: "none"
 
 version: 1.0.0+1

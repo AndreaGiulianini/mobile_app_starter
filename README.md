@@ -129,6 +129,31 @@ each bloc widget was chosen, how search works without a search endpoint, and the
 testing seams.
 
 
+## 🌱 Start Your Own Project
+
+Press **Use this template** on GitHub, clone the new repository, and give the app
+its own identity:
+
+```bash
+NAME=my_app           # Dart package: lowercase, with underscores
+ID=com.example.myapp  # Android and iOS: no underscores (iOS), no hyphens (Android)
+
+git grep -lz mobile_app_starter | xargs -0 perl -pi -e "s/mobile_app_starter/$NAME/g"
+git grep -lz com.starter.mobile_app | xargs -0 perl -pi -e "s/com\.starter\.mobile_app/$ID/g"
+
+KOTLIN=android/app/src/main/kotlin
+mkdir -p "$KOTLIN/$(dirname "$(echo $ID | tr . /)")"
+git mv $KOTLIN/com/starter/mobile_app "$KOTLIN/$(echo $ID | tr . /)"
+
+flutter pub get
+dart fix --apply && dart format .   # the imports change order with the name
+```
+
+The name under the icon is `android:label` in `AndroidManifest.xml` and
+`CFBundleDisplayName` in `ios/Runner/Info.plist`; the title inside the app is
+`appTitle` in the ARB files. Then replace the Pokédex: start from the endpoints in
+`data/services/`, and follow the compiler up to `ui/`.
+
 ## 🔧 Setup and Installation
 
 ### Prerequisites
@@ -260,6 +285,11 @@ Build iOS app:
 flutter build ios --release --dart-define-from-file=.env.prod
 ```
 
+Clean build files:
+```bash
+flutter clean
+```
+
 ### Signing the Android App
 
 Without a key of your own, release builds are signed with the debug key: enough to
@@ -283,11 +313,6 @@ install them on a device, but the Play Store refuses them. To publish:
    ```
 
 For iOS, choose your team in Xcode, under *Signing & Capabilities*.
-
-Clean build files:
-```bash
-flutter clean
-```
 
 ## 🎨 Theming
 
@@ -398,6 +423,7 @@ flutter pub global run devtools
 - **Build**: Gradle 9.5.0, AGP 9.3.1, NDK 28.2.13676358
 - **Kotlin**: uses AGP 9's built-in Kotlin (`android.builtInKotlin=true`); the
   app module does not apply the Kotlin Gradle plugin
+- Release build run on the Android 16 emulator; not yet on a physical device
 
 ### iOS
 - **Deployment Target**: 15.0
@@ -415,4 +441,12 @@ flutter pub global run devtools
 4. Ensure `flutter test` passes
 5. Keep commits atomic and well-described
 
-CI enforces 2–4 on every push and pull request (`.github/workflows/ci.yml`).
+CI enforces 2–4 on every push and pull request, then builds both apps
+(`.github/workflows/ci.yml`).
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
+
+Pokémon names and artwork belong to Nintendo, Game Freak and The Pokémon Company;
+the data comes from [PokéAPI](https://pokeapi.co).
