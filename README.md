@@ -27,7 +27,8 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
 - **Dependency Injection**: constructors, with the graph composed in `main()`; no
   service locator
 - **Type-safe Routing**: go_router with code generation
-- **Environment Configuration**: Multiple environment support (.env files)
+- **Environment Configuration**: development, staging and production values, chosen
+  when the app is built
 - **Tabs**: a typed `StatefulShellRoute`, so each tab keeps its scroll position
   and its open screens
 - **Settings**: theme and language chosen in the app or taken from the device,
@@ -48,7 +49,7 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
 lib/
 ├── main.dart                       # Composes the object graph, starts the app
 ├── config/
-│   └── app_config.dart            # Environment configuration (.env support)
+│   └── app_config.dart            # Environment values, timeouts, page size
 │
 ├── data/                           # Where the data comes from, by type
 │   ├── models/                    # The API responses (JSON) and `toDomain()`
@@ -133,8 +134,7 @@ testing seams.
 ### Prerequisites
 - Flutter 3.50.4, pinned in `.fvmrc`. With [FVM](https://fvm.app), run `fvm use`
   and prefix the commands below with `fvm`; CI reads the same file. Without it,
-  any Flutter from 3.50.1 on works (3.50.0 leaves the `.env.*` files out of
-  Android builds)
+  any Flutter from 3.50 on works
 - JDK 17 or later for Android builds. Android Studio's bundled JBR is enough:
   ```bash
   flutter config --jdk-dir="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
@@ -159,25 +159,19 @@ testing seams.
 
 3. **Environment configuration — nothing to create**
 
-   The three flavour files are tracked, so a fresh clone builds as-is:
-
-   - `.env.dev` (default)
-   - `.env.staging`
-   - `.env.prod`
-
-   Select one at run time:
+   The app runs without any setup, with the values of `.env.dev`. To build it for
+   another environment, pass its file:
    ```bash
-   flutter run --dart-define=ENV_FILE=.env.staging
+   flutter run --dart-define-from-file=.env.staging
+   flutter build apk --release --dart-define-from-file=.env.prod
    ```
 
-   **⚠️ Never put a secret in these files.** They ship as plaintext assets
-   inside the APK/IPA and are extractable with `unzip`. `--dart-define` is no safer: its values are
-   compiled into the binary and can be read back out of it. A real secret stays
-   on a server.
+   Flutter compiles the values into the app, and `AppConfig`
+   (`lib/config/app_config.dart`) reads them. To add one, add it there and to the
+   three files: a test checks that they match.
 
-   Configuration is read through `AppConfig` (`lib/config/app_config.dart`),
-   which is the single place that touches `dotenv`. A missing or malformed file
-   does not crash the app — every key has a default.
+   **⚠️ Never put a secret in these files.** Whatever is compiled into an app can be
+   read back out of it. A real secret stays on a server.
 
 4. **Generate code**
    ```bash
@@ -258,12 +252,12 @@ flutter build apk --debug
 
 Build release APK:
 ```bash
-flutter build apk --release
+flutter build apk --release --dart-define-from-file=.env.prod
 ```
 
 Build iOS app:
 ```bash
-flutter build ios --release
+flutter build ios --release --dart-define-from-file=.env.prod
 ```
 
 Clean build files:
@@ -364,7 +358,7 @@ flutter pub global run devtools
 
 ## 🔐 Security
 
-- **Environment Variables**: Configuration lives in tracked `.env.*` asset files, which are public by definition. `--dart-define` values can be extracted too, so a real secret stays on a server
+- **Environment Values**: compiled into the app from the tracked `.env.*` files, so they are public by definition. A real secret stays on a server
 - **Release Signing**: Debug signing removed from release builds
 - **R8 / ProGuard**: Enabled for release builds. `android/app/proguard-rules.pro`
   is intentionally comment-only — the platform defaults, the rules the Flutter

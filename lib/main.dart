@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_app_starter/config/app_config.dart';
 import 'package:mobile_app_starter/data/repositories/pokemon_repository.dart';
 import 'package:mobile_app_starter/data/services/app_storage.dart';
 import 'package:mobile_app_starter/data/services/dio_factory.dart';
@@ -47,15 +46,6 @@ void main() async {
     SystemChrome.setPreferredOrientations(<DeviceOrientation>[
       DeviceOrientation.portraitUp,
     ]),
-  );
-  // Flavour selection: `flutter run --dart-define=ENV_FILE=.env.staging`.
-  // These files ship as plaintext assets inside the binary — never put a
-  // secret in them, nor in a --dart-define, which can be read back too.
-  await AppConfig.load(
-    fileName: const String.fromEnvironment(
-      'ENV_FILE',
-      defaultValue: '.env.dev',
-    ),
   );
 
   // Before any HydratedBloc is constructed.
