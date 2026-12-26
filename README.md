@@ -22,7 +22,8 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
   route-scoped Cubit
 - **Repository Layer**: `RepositoryProvider` between the blocs and the HTTP
   client, with a cached name index behind search
-- **Dependency Injection**: Get_it for clean dependency management
+- **Dependency Injection**: constructors, with the graph composed in `main()`; no
+  service locator
 - **Type-safe Routing**: go_router with code generation
 - **Environment Configuration**: Multiple environment support (.env files)
 - **Theming**: Material 3 with light/dark mode support
@@ -32,7 +33,7 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
 - **Code Generation**: build_runner for routes and JSON serialization
 - **Performance Optimized**: Widget keys, const constructors, and efficient rebuilds
 - **Design System**: `material_ui`, the standalone Material package split out of the SDK in Flutter 3.47
-- **Tested**: 94 tests over the blocs, cubits, repository, HTTP client, DI container, router and UI
+- **Tested**: blocs, cubits, repository, HTTP client, router, UI, and the app as a whole
 - **CI**: GitHub Actions runs `dart format --set-exit-if-changed`, `flutter analyze` and `flutter test` on every push and PR
 
 ## 📁 Project Structure
@@ -47,8 +48,6 @@ lib/
 │   ├── constants/
 │   │   ├── artwork.dart           # Native artwork size, caps image decoding
 │   │   └── pokemon_type_colors.dart # Pokemon type color mappings
-│   ├── di/
-│   │   └── service_locator.dart   # Dependency injection setup (GetIt)
 │   ├── observers/
 │   │   └── app_bloc_observer.dart # Logs bloc lifecycle; errors always
 │   ├── errors/
@@ -110,6 +109,7 @@ lib/
 │
 ├── service/                        # API and networking
 │   ├── client.dart                # Base HTTP client (Dio)
+│   ├── dio_factory.dart           # Base URL, timeouts, debug logging
 │   └── pokemon_api.dart           # Pokemon API endpoints
 │
 ├── utils/                          # Utilities
@@ -119,14 +119,14 @@ lib/
 
 test/
 ├── helpers/                        # Fixtures and a hand-rolled Dio adapter
+├── app_test.dart                   # MyApp with its real providers
 ├── bloc/                           # SearchBloc and FavoritesBloc
-├── core/di/                        # Service locator registration
 ├── cubit/                          # PokemonCubit / PokemonDetailCubit
 ├── l10n/                           # ARB key-parity check (en vs it)
 ├── repository/                     # Caching, hydration, partial failures
 ├── router/                         # Page-type regression test
 ├── screens/                        # Widget tests for both screens + search field
-├── service/                        # ClientAPI error mapping
+├── service/                        # ClientAPI error mapping, Dio configuration
 └── widgets/                        # Shared widgets (cards, chips, favourite button)
 ```
 
@@ -145,9 +145,9 @@ Widget  ──dispatch──▶  Bloc / Cubit  ──▶  Repository  ──▶ 
   and cancels in-flight requests via an `EventTransformer`.
 - **Sealed states** consumed with exhaustive `switch`, so adding a state is a
   compile error rather than a blank screen.
-- **All state lives in the state** — the cubits hold no mutable fields.
-- **`RepositoryProvider`** between blocs and HTTP; `get_it` composes the graph
-  at startup and only `main.dart` touches it.
+- **All state lives in the state** — no view state in mutable fields.
+- **Constructor injection** — `main()` composes the graph, `RepositoryProvider`
+  and `BlocProvider` hand it to the screens.
 - **`AppBlocObserver`** logs every bloc's lifecycle in debug.
 
 **→ [ARCHITECTURE.md](ARCHITECTURE.md) explains the reasoning**, including why
@@ -253,9 +253,8 @@ flutter analyze
 ```bash
 flutter test
 ```
-94 tests over the blocs, cubits, repository, HTTP client, DI container, router
-and UI. Uses `bloc_test` and `mocktail` (no code generation). Two seams: blocs
-and cubits mock `PokemonRepository`, because that is their layer boundary,
+Uses `bloc_test` and `mocktail` (no code generation). Two seams: blocs and
+cubits mock `PokemonRepository`, because that is their layer boundary,
 while repository tests stub `ClientAPI.request` — `getListPokemon` and
 `getPokemonById` are extension methods, statically dispatched, so mocktail
 cannot intercept them at all. Client tests swap Dio's `HttpClientAdapter` to

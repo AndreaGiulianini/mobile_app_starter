@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/bloc/favorites/favorites_bloc.dart';
 import 'package:mobile_app_starter/bloc/search/search_bloc.dart';
 import 'package:mobile_app_starter/core/config/app_config.dart';
-import 'package:mobile_app_starter/core/di/service_locator.dart';
 import 'package:mobile_app_starter/core/observers/app_bloc_observer.dart';
 import 'package:mobile_app_starter/core/storage/app_storage.dart';
 import 'package:mobile_app_starter/core/themes/app_theme.dart';
@@ -17,6 +16,8 @@ import 'package:mobile_app_starter/cubit/pokemon_cubit.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
 import 'package:mobile_app_starter/repository/pokemon_repository.dart';
 import 'package:mobile_app_starter/router/routes.dart';
+import 'package:mobile_app_starter/service/client.dart';
+import 'package:mobile_app_starter/service/dio_factory.dart';
 import 'package:path_provider/path_provider.dart';
 
 void main() async {
@@ -37,8 +38,9 @@ void main() async {
         return true;
       };
 
-  // Not awaited: the grid is portrait-only by design, and blocking startup on
-  // a platform round-trip to say so buys nothing.
+  // Not awaited: blocking startup on a platform round-trip buys nothing. A
+  // phone setting only: Android ignores it on large screens and iPadOS while
+  // multitasking is on, so the layouts must hold in landscape too.
   unawaited(
     SystemChrome.setPreferredOrientations(<DeviceOrientation>[
       DeviceOrientation.portraitUp,
@@ -46,7 +48,7 @@ void main() async {
   );
   // Flavour selection: `flutter run --dart-define=ENV_FILE=.env.staging`.
   // These files ship as plaintext assets inside the binary — never put a
-  // secret in them; sensitive values belong in --dart-define instead.
+  // secret in them, nor in a --dart-define, which can be read back too.
   await AppConfig.load(
     fileName: const String.fromEnvironment(
       'ENV_FILE',
@@ -61,13 +63,18 @@ void main() async {
 
   Bloc.observer = AppBlocObserver();
 
-  setupServiceLocator();
-
-  runApp(const MyApp());
+  // The whole object graph. The blocs are not here: their providers in MyApp
+  // create them, and close them.
+  runApp(
+    MyApp(pokemonRepository: PokemonRepository(ClientAPI(dio: createDio()))),
+  );
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({required this.pokemonRepository, super.key});
+
+  /// One for the whole app: it caches the name index and the details.
+  final PokemonRepository pokemonRepository;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -84,28 +91,26 @@ class _MyAppState extends State<MyApp> {
     super.dispose();
   }
 
-  // Ownership rule, and the reason each provider below is spelled the way it
-  // is: `create:` for get_it factories, because the provider closing them on
-  // unmount is exactly right. `.value` for get_it singletons, because get_it
-  // owns those — a `create:` provider would close the singleton on unmount
-  // and get_it would go on handing out the closed instance.
+  // Ownership rule: `create:` closes what it creates, `.value` leaves it to
+  // whoever passed it in.
   @override
   Widget build(BuildContext context) {
     return RepositoryProvider<PokemonRepository>.value(
       // Above the blocs, so a screen can build its own cubit from it.
-      value: getIt<PokemonRepository>(), // singleton
+      value: widget.pokemonRepository,
       child: MultiBlocProvider(
         providers: <BlocProvider<dynamic>>[
           BlocProvider<PokemonCubit>(
-            // factory
-            create: (BuildContext context) => getIt<PokemonCubit>(),
+            create: (BuildContext context) =>
+                PokemonCubit(context.read<PokemonRepository>()),
           ),
           BlocProvider<SearchBloc>(
-            // factory
-            create: (BuildContext context) => getIt<SearchBloc>(),
+            create: (BuildContext context) =>
+                SearchBloc(context.read<PokemonRepository>()),
           ),
-          // singleton
-          BlocProvider<FavoritesBloc>.value(value: getIt<FavoritesBloc>()),
+          BlocProvider<FavoritesBloc>(
+            create: (BuildContext context) => FavoritesBloc(),
+          ),
         ],
         child: MaterialApp.router(
           builder: (BuildContext context, Widget? child) =>

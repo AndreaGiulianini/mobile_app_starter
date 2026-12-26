@@ -109,8 +109,8 @@ create: (context) => PokemonDetailCubit(context.read<PokemonRepository>(), id),
 
 The only bloc built outside `main.dart`, deliberately: the provider owns it, so
 it is created on push and closed on pop — one visit, one instance, no leftover
-state from the previously viewed Pokémon. It reads the repository rather than
-`getIt`, which is what keeps the screen constructible in a widget test.
+state from the previously viewed Pokémon. It takes the repository from the tree,
+which is what keeps the screen constructible in a widget test.
 
 **4 · The view asks for the data.** `_PokemonDetailView` is a `StatefulWidget`
 whose `initState` schedules `context.read<PokemonDetailCubit>().load()` in a
@@ -367,33 +367,32 @@ to dismiss it again. A failure is an event, not a screen.
 
 ## Dependency injection
 
-Two mechanisms, with different jobs:
+Plain constructors, with no service locator. The whole graph is one line of
+`main()`:
 
-- **`get_it`** (`lib/core/di/service_locator.dart`) composes the object graph at
-  startup. It is the only place that knows how a `PokemonRepository` is built.
-- **`RepositoryProvider` / `BlocProvider`** put those objects into the widget
-  tree so screens can reach them via `context.read`.
+```dart
+MyApp(pokemonRepository: PokemonRepository(ClientAPI(dio: createDio())))
+```
 
-Widgets never call `getIt` directly — only `main.dart` does. That is what lets
-`PokemonDetailScreen` build its own cubit from `context.read<PokemonRepository>()`
-and stay constructible in a test without touching the locator.
+From there `RepositoryProvider` and `BlocProvider` put things in the widget tree,
+and screens reach them with `context.read`. A `get_it` locator used to sit in
+between: a second container for the same objects, with its own lifetimes to keep
+in step with the providers'. With constructors a missing dependency is a compile
+error, and a test passes its double like the app passes the real thing.
 
 Lifetimes are chosen, not defaulted:
 
-| Registration | Why |
-|---|---|
-| `Dio`, `ClientAPI` — lazy singleton | Stateless; one connection pool. `Dio` is configured at registration (base URL, timeouts, debug interceptor): an owner must not mutate a dependency it was handed. |
-| `PokemonRepository` — lazy singleton | It caches the name index and the detail payloads. A factory would refetch ~90 KB per search. |
-| `PokemonCubit`, `SearchBloc` — factory | One per screen; disposed with it. |
-| `FavoritesBloc` — lazy singleton | Favourites must be consistent across every screen showing a heart. |
-| `PokemonDetailCubit` — not registered | Created inside the route's `BlocProvider`, so its lifetime matches the route: built on push, disposed on pop. |
+| Object | Lives as long as | Why |
+|---|---|---|
+| `Dio`, `ClientAPI` | the app | One connection pool. `createDio()` returns it configured (base URL, timeouts, debug interceptor): an owner must not mutate a dependency it was handed. |
+| `PokemonRepository` | the app | It caches the name index and the detail payloads. A new one per screen would refetch ~90 KB per search. |
+| `PokemonCubit`, `SearchBloc`, `FavoritesBloc` | the app | Provided above the router, because the list, its search and the hearts must survive a visit to the detail screen. |
+| `PokemonDetailCubit` | the route | Created inside the route: built on push, closed on pop. |
 
-**Ownership rule for providers.** `BlocProvider(create:)` takes ownership and
-*closes* the bloc when the provider unmounts — correct for the factories, wrong
-for the singletons: get_it would keep handing out the closed instance and the
-next `add()` would throw. Singletons therefore go through `.value` providers,
-and their `dispose:` callbacks in get_it (`bloc.close()`, `dio.close()`) make
-`resetServiceLocator()` a real teardown.
+**Ownership rule for providers.** `BlocProvider(create:)` owns the bloc and
+*closes* it when it unmounts; `BlocProvider.value` leaves that to whoever passed
+it in. Use `create:` unless the object already exists somewhere else, as the
+doubles do in `pumpApp`.
 
 ---
 
@@ -481,7 +480,7 @@ Flutter's built-in `gen_l10n`, no third-party package.
 
 ## Testing
 
-94 tests. `bloc_test` + `mocktail`, no code generation.
+`bloc_test` + `mocktail`, no code generation.
 
 ### Two mocking seams
 
@@ -546,7 +545,7 @@ pass — worth doing for anything guarding a *silent* failure:
 - **No retry/backoff on transient failures.** A single 503 on a page fetch
   surfaces as an error state (list) or a SnackBar (loadMore). A
   `RetryInterceptor` limited to idempotent GETs would go where the other
-  interceptors do: the `Dio` registration in `service_locator.dart`.
+  interceptors do: `createDio()` in `lib/service/dio_factory.dart`.
 - **The detail cache is unbounded.** ~1.5 KB per Pokémon and at most ~1350
   entries, so the ceiling is ~2 MB — acceptable, but worth an LRU if the data
   set were larger.
