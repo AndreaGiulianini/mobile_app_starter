@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -18,4 +19,15 @@ class FakeHttpClientAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+/// A JSON response, as the adapter would receive it from the network.
+ResponseBody jsonBody(Object data, {int statusCode = 200}) {
+  return ResponseBody.fromString(
+    json.encode(data),
+    statusCode,
+    headers: <String, List<String>>{
+      Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+    },
+  );
 }

@@ -76,7 +76,10 @@ class PokemonRepository {
       return <Pokemon>[];
     }
 
-    final List<Pokemon> index = await _loadNameIndex(cancelToken: cancelToken);
+    final List<Pokemon> index = await _loadNameIndex();
+    if (cancelToken?.isCancelled ?? false) {
+      throw const RequestCancelledException();
+    }
     final List<Pokemon> matches = index
         .where((Pokemon p) => p.name.toLowerCase().contains(needle))
         .take(limit)
@@ -85,20 +88,19 @@ class PokemonRepository {
     return await _withDetails(matches, cancelToken: cancelToken);
   }
 
-  Future<List<Pokemon>> _loadNameIndex({CancelToken? cancelToken}) {
-    return _nameIndexFuture ??= _fetchNameIndex(cancelToken: cancelToken);
-  }
+  /// Takes no [CancelToken]: the download is shared, so a superseded search
+  /// must not cancel it for the next one, already waiting for the same future.
+  Future<List<Pokemon>> _loadNameIndex() =>
+      _nameIndexFuture ??= _fetchNameIndex();
 
-  Future<List<Pokemon>> _fetchNameIndex({CancelToken? cancelToken}) async {
+  Future<List<Pokemon>> _fetchNameIndex() async {
     try {
       final PokemonPage page = await _client.getListPokemon(
         limit: AppConfig.nameIndexLimit,
-        cancelToken: cancelToken,
       );
       return page.items;
     } catch (_) {
-      // A transient failure — or the first search being cancelled — must not
-      // be cached as "the index" forever.
+      // A transient failure must not be cached as "the index" forever.
       _nameIndexFuture = null;
       rethrow;
     }
@@ -124,9 +126,11 @@ class PokemonRepository {
     return hydrated;
   }
 
-  /// A failed detail keeps the name-only entry — a dead network mid-page must
-  /// not blank cards the user can already see. Cancellation is flow control,
-  /// not failure, so it propagates instead.
+  /// A detail the server fails to give keeps the name-only entry: one broken
+  /// Pokémon must not take the page down. A lost connection does fail it, or
+  /// the grid would fill with empty cards and nothing to retry; the details
+  /// already received are cached, so the retry only asks for the missing ones.
+  /// Cancellation is flow control, not failure, so it propagates too.
   Future<Pokemon> _hydrate(Pokemon pokemon, {CancelToken? cancelToken}) async {
     final int id = pokemon.pokemonId;
     if (id == kUnknownPokemonId) {
@@ -135,6 +139,10 @@ class PokemonRepository {
     try {
       return await getById(id, cancelToken: cancelToken);
     } on RequestCancelledException {
+      rethrow;
+    } on NetworkException {
+      rethrow;
+    } on RequestTimeoutException {
       rethrow;
     } on AppException {
       return pokemon;

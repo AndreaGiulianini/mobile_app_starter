@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,16 +25,6 @@ void main() {
     final Dio dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl))
       ..httpClientAdapter = FakeHttpClientAdapter(responder);
     return ClientAPI(dio: dio);
-  }
-
-  ResponseBody jsonBody(Object data, {int statusCode = 200}) {
-    return ResponseBody.fromString(
-      json.encode(data),
-      statusCode,
-      headers: <String, List<String>>{
-        Headers.contentTypeHeader: <String>[Headers.jsonContentType],
-      },
-    );
   }
 
   group('ClientAPI', () {

@@ -40,10 +40,14 @@ here make that concrete:
   partial. The repository fetches the whole index once (~1350 entries, ~90 KB),
   filters in memory, and hydrates only the matches. `SearchBloc` asks for
   "Pokémon matching `pika`" and never learns any of this. The cache holds the
-  **future**, not the value, so concurrent searches share one request; a failure
-  resets it so a transient error is not cached forever. The 1350-object parse
+  **future**, not the value, so concurrent searches share one request, and that
+  request takes no `CancelToken`: a superseded search must not cancel it for the
+  next one. A failure resets it so a transient error is not cached forever. The 1350-object parse
   runs off the UI isolate (`compute`), because it happens on the first
   keystroke — the worst possible moment to jank.
+- A detail the server fails to give degrades to a name-only card, while a lost
+  connection fails the whole page: a grid of empty cards would leave the user
+  nothing to retry, and the retry is cheap because of the cache.
 - Every method accepts an optional `CancelToken`. Cancelling a *handler* does
   not stop the HTTP work it started; the token is what reaches the transport.
   The repository re-exports `CancelToken` — the one re-export in the app, and

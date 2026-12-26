@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app_starter/core/errors/app_exception.dart';
@@ -7,6 +9,7 @@ import 'package:mobile_app_starter/repository/pokemon_repository.dart';
 import 'package:mobile_app_starter/service/client.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../helpers/fake_http_client_adapter.dart';
 import '../helpers/fixtures.dart';
 
 class MockClientAPI extends Mock implements ClientAPI;
@@ -30,6 +33,7 @@ void main() {
   void stubTransport({
     required List<String> names,
     Set<int> failingDetailIds = const <int>{},
+    AppException? detailFailure,
   }) {
     when(() => client.request(request: any(named: 'request'))).thenAnswer((
       Invocation invocation,
@@ -59,7 +63,8 @@ void main() {
       if (failingDetailIds.contains(id)) {
         // An AppException, as the real ClientAPI guarantees: the repository
         // deliberately does not swallow anything broader.
-        throw ServerException('detail $id unavailable', statusCode: 500);
+        throw detailFailure ??
+            ServerException('detail $id unavailable', statusCode: 500);
       }
       return Response<dynamic>(
         requestOptions: options,
@@ -103,6 +108,23 @@ void main() {
       // whole page down with it.
       expect(page.items[1].name, 'b');
     });
+
+    for (final AppException failure in const <AppException>[
+      NetworkException('offline'),
+      RequestTimeoutException('too slow'),
+    ]) {
+      test('fails the page on a ${failure.runtimeType}', () async {
+        // Degrading here filled the grid with name-only cards and no error, so
+        // the user had nothing to retry.
+        stubTransport(
+          names: <String>['a', 'b'],
+          failingDetailIds: <int>{2},
+          detailFailure: failure,
+        );
+
+        await expectLater(repository.getPage(), throwsA(failure));
+      });
+    }
   });
 
   group('searchByName', () {
@@ -132,6 +154,41 @@ void main() {
       // The real index is ~1350 entries and ~90 KB. Refetching it on every
       // keystroke is exactly what this cache exists to prevent.
       expect(listCalls(), 1);
+    });
+
+    test('a superseded search leaves the index to the next one', () async {
+      // The index download is shared: cancelling it with the search that
+      // started it also failed the next search, which was waiting for the same
+      // future, and the screen stayed on the spinner.
+      final Completer<void> indexArrives = Completer<void>();
+      final Dio dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+        ..httpClientAdapter = FakeHttpClientAdapter((
+          RequestOptions options,
+        ) async {
+          if (options.uri.path != '/pokemon') {
+            return jsonBody(pokemonDetailJson(idFromPath(options.uri.path)));
+          }
+          await indexArrives.future;
+          return jsonBody(pokemonListJson(count: 3));
+        });
+      final PokemonRepository repository = PokemonRepository(
+        ClientAPI(dio: dio),
+      );
+
+      final CancelToken superseded = CancelToken();
+      final Future<void> first = expectLater(
+        repository.searchByName('poke', cancelToken: superseded),
+        throwsA(isA<RequestCancelledException>()),
+      );
+      superseded.cancel();
+      final Future<List<Pokemon>> second = repository.searchByName(
+        'pokemon',
+        cancelToken: CancelToken(),
+      );
+      indexArrives.complete();
+
+      await first;
+      expect(await second, hasLength(3));
     });
 
     test('caps how many matches get hydrated', () async {
