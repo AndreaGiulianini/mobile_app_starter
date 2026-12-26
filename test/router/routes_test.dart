@@ -16,9 +16,9 @@ void main() {
     testWidgets('build MaterialPage, not NoTransitionPage', (
       WidgetTester tester,
     ) async {
-      // Guards a silent failure: without MaterialPageRouteData go_router falls
-      // back to NoTransitionPage and every page transition disappears, with no
-      // error or log. Confirmed to fail with the mixin removed.
+      // Guards a silent failure: when go_router does not recognize the app's
+      // MaterialApp it falls back to NoTransitionPage and every page transition
+      // disappears, with no error or log. go_router 17 did, under material_ui.
       final GoRouter router = GoRouter(routes: $appRoutes);
       addTearDown(router.dispose);
 
@@ -52,9 +52,7 @@ void main() {
         expect(
           page,
           isA<MaterialPage<void>>(),
-          reason:
-              'Route built a ${page.runtimeType}. Every typed route in '
-              'lib/router/routes.dart must mix in MaterialPageRouteData.',
+          reason: 'Route built a ${page.runtimeType}, without transitions.',
         );
       }
     });

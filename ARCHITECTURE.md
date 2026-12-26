@@ -93,9 +93,8 @@ back returns to the list with no extra handling.
 **2 · The route builds the page.** `routes.dart` declares
 `TypedGoRoute<PokemonDetailPage>(path: 'pokemon/:id')` and `go_router_builder`
 generates the parsing, so `state.pathParameters['id']` never appears in app
-code. `PokemonDetailPage.build` returns `PokemonDetailScreen(id: id)`, and the
-`MaterialPageRouteData` mixin wraps it in a `MaterialPage` — [without which
-every transition in the app silently disappears](#materialpageroutedata--read-this-before-adding-a-route).
+code. `PokemonDetailPage.build` returns `PokemonDetailScreen(id: id)`, and
+go_router wraps it in a `MaterialPage`.
 
 **3 · The screen creates its own cubit.** `PokemonDetailScreen.build` is a
 `BlocProvider` that pulls the repository out of the tree:
@@ -397,23 +396,11 @@ PokemonDetailPage(id: pokemon.pokemonId).go(context);
 
 Change `path: 'pokemon/:id'` and every call site fails to compile.
 
-### `MaterialPageRouteData` — read this before adding a route
-
-Every typed route **must** mix in `MaterialPageRouteData`.
-
-go_router picks its page builder by calling
-`findAncestorWidgetOfExactType<MaterialApp>()` against the *legacy*
-`package:flutter/material` type. Since the app moved to `package:material_ui`
-that lookup fails, so go_router falls back to `NoTransitionPage` for every
-route — silently. No error, no log, just no page transitions anywhere.
-
-`MaterialUiCompatibilityBridge` does not help: it bridges inherited-widget
-lookups like `Theme.of`, not lookups by exact ancestor type.
-
-`test/router/routes_test.dart` asserts every route in `$appRoutes` builds a
-`MaterialPage`, and was confirmed to fail without the mixin. Remove the mixin
-when go_router ships `material_ui` support — nothing in its changelog through
-17.5.0 mentions it yet.
+go_router picks its page builder from the type of the `MaterialApp` above it,
+and when it does not recognize one it falls back to `NoTransitionPage` for every
+route: no error, no log, just no page transitions. go_router 17 did that under
+`material_ui`; 18 knows the package. `test/router/routes_test.dart` asserts that
+the routes build a `MaterialPage`, so a mismatch cannot come back unnoticed.
 
 ---
 
@@ -517,7 +504,6 @@ pass — worth doing for anything guarding a *silent* failure:
 | Test | Fails without |
 |---|---|
 | `does not emit after close` | the `isClosed` guard |
-| `routes build MaterialPage` | `MaterialPageRouteData` |
 | `debounce collapses a burst` | the `EventTransformer` |
 | `restartable drops a slow result` | `restartable()` — fails with `Expected 'pikachu' Actual 'pika'` |
 | `transformTimeout → RequestTimeoutException` | the dio 5.11 mapping |
@@ -543,9 +529,6 @@ pass — worth doing for anything guarding a *silent* failure:
 - **No in-app theme switch.** `AppTheme.darkTheme` is wired into `MaterialApp`
   and follows the system setting, but nothing in the app switches `themeMode`.
   A theme cubit would be ~30 lines.
-- **iOS is unverified.** The UIScene and iOS 15 migration was applied by hand
-  from the Flutter 3.47 migrator source; no Xcode was available to build or
-  launch it. Verify before releasing.
 - **Server-provided error strings are not localized** (see [Errors](#errors));
   the generic fallbacks are.
 - **No retry/backoff on transient failures.** A single 503 on a page fetch

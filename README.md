@@ -87,8 +87,7 @@ lib/
 │
 ├── router/                         # Navigation
 │   ├── routes.dart                # Route definitions (go_router)
-│   ├── routes.g.dart              # Generated routes
-│   └── material_page_route_data.dart # Restores page transitions under material_ui
+│   └── routes.g.dart              # Generated routes
 │
 ├── screens/                        # UI screens
 │   ├── pokedex_screen/
@@ -152,23 +151,25 @@ Widget  ──dispatch──▶  Bloc / Cubit  ──▶  Repository  ──▶ 
 - **`AppBlocObserver`** logs every bloc's lifecycle in debug.
 
 **→ [ARCHITECTURE.md](ARCHITECTURE.md) explains the reasoning**, including why
-each bloc widget was chosen, why every route must mix in `MaterialPageRouteData`,
-how search works without a search endpoint, and the testing seams.
+each bloc widget was chosen, how search works without a search endpoint, and the
+testing seams.
 
 
 ## 🔧 Setup and Installation
 
 ### Prerequisites
-- Flutter SDK >= 3.47.0
-- Dart SDK >= 3.13.0
-- JDK 17-25 for Android builds. Gradle 9.3.1 does not support JDK 26, so point
-  Flutter at Android Studio's bundled JBR:
+- Flutter 3.50.4, pinned in `.fvmrc`. With [FVM](https://fvm.app), run `fvm use`
+  and prefix the commands below with `fvm`; CI reads the same file. Without it,
+  any Flutter from 3.50.1 on works (3.50.0 leaves the `.env.*` files out of
+  Android builds)
+- JDK 17 or later for Android builds. Android Studio's bundled JBR is enough:
   ```bash
   flutter config --jdk-dir="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
   ```
   To run `./gradlew` directly, also set `org.gradle.java.home` in your personal
   `~/.gradle/gradle.properties` (not in this repo — it is machine-specific).
-- Xcode 27 and CocoaPods for iOS builds
+- Xcode for iOS builds (built with 26.6). The plugins come through Swift Package
+  Manager, so CocoaPods is not needed
 
 ### Installation Steps
 
@@ -197,8 +198,9 @@ how search works without a search endpoint, and the testing seams.
    ```
 
    **⚠️ Never put a secret in these files.** They ship as plaintext assets
-   inside the APK/IPA and are extractable with `unzip`. Anything sensitive
-   belongs in `--dart-define` values, which are compiled into the binary.
+   inside the APK/IPA and are extractable with `unzip`. `--dart-define` is no safer: its values are
+   compiled into the binary and can be read back out of it. A real secret stays
+   on a server.
 
    Configuration is read through `AppConfig` (`lib/core/config/app_config.dart`),
    which is the single place that touches `dotenv`. A missing or malformed file
@@ -391,7 +393,7 @@ flutter pub global run devtools
 
 ## 🔐 Security
 
-- **Environment Variables**: Configuration lives in tracked `.env.*` asset files, which are public by definition — secrets go through `--dart-define`, never in an asset
+- **Environment Variables**: Configuration lives in tracked `.env.*` asset files, which are public by definition. `--dart-define` values can be extracted too, so a real secret stays on a server
 - **Release Signing**: Debug signing removed from release builds
 - **R8 / ProGuard**: Enabled for release builds. `android/app/proguard-rules.pro`
   is intentionally comment-only — the platform defaults, the rules the Flutter
@@ -404,7 +406,7 @@ flutter pub global run devtools
 - **Min SDK**: 24 (Android 7.0)
 - **Compile / Target SDK**: 36
 - **Package**: com.starter.mobile_app (namespace and applicationId aligned)
-- **Build**: Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0, NDK 28.2.13676358
+- **Build**: Gradle 9.5.0, AGP 9.3.1, NDK 28.2.13676358
 - **Kotlin**: uses AGP 9's built-in Kotlin (`android.builtInKotlin=true`); the
   app module does not apply the Kotlin Gradle plugin
 
@@ -412,10 +414,9 @@ flutter pub global run devtools
 - **Deployment Target**: 15.0
 - **Lifecycle**: UIScene (`UIApplicationSceneManifest` in `Info.plist`,
   `FlutterImplicitEngineDelegate` in `AppDelegate.swift`)
-- **Requires**: Xcode 27
-- ⚠️ The iOS configuration has **not been built or launched** — no Xcode was
-  available on the machine where it was migrated. Verify with
-  `flutter build ios --no-codesign` and a run on a device before releasing.
+- **Plugins**: Swift Package Manager, no Podfile
+- Built and launched on the iOS 26.5 simulator with Xcode 26.6; not yet on a
+  physical device
 
 ## 🤝 Contributing
 

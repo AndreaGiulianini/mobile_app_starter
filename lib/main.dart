@@ -109,9 +109,9 @@ class _MyAppState extends State<MyApp> {
         ],
         child: MaterialApp.router(
           builder: (BuildContext context, Widget? child) =>
-              // cached_network_image and octo_image still import the legacy
+              // octo_image, under cached_network_image, still imports the legacy
               // Material; the bridge maps this app's theme onto it. Deprecated
-              // by design, being a migration shim. Remove once they migrate.
+              // by design, being a migration shim. Remove once it migrates.
               // ignore: deprecated_member_use
               MaterialUiCompatibilityBridge(child: child!),
           // Localizes the OS task-switcher label too.

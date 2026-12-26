@@ -5,43 +5,44 @@ publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.13.0
-  flutter: ">=3.47.0"
+  sdk: ^3.14.0
+  # 3.50.0 dropped dot-prefixed assets, such as .env.*, from Android builds.
+  flutter: ">=3.50.1"
 
 dependencies:
-  bloc_concurrency: ^0.3.0
-  cached_network_image: ^3.4.1
-  # Required even though no app code references CupertinoIcons: the Cupertino
-  # library inside package:flutter does, and the icon tree-shaker warns on every
-  # release build when the font package is absent.
-  cupertino_icons: ^1.0.9
-  dio: ^5.11.0
-  equatable: ^2.1.0
+  bloc_concurrency: ^0.3.2
+  cached_network_image: ^4.1.2
+  # Required even though no app code references CupertinoIcons: cupertino_ui,
+  # under material_ui, does, and the icon tree-shaker warns on every release
+  # build when the font package is absent.
+  cupertino_icons: ^2.0.0
+  dio: ^5.11.1
+  equatable: ^3.0.0
   flutter:
     sdk: flutter
-  flutter_bloc: ^9.1.1
-  flutter_dotenv: ^6.0.1
+  flutter_bloc: ^9.1.4
+  flutter_dotenv: ^6.0.2
   flutter_localizations:
     sdk: flutter
-  get_it: ^9.2.1
-  go_router: ^17.5.0
+  get_it: ^9.3.0
+  go_router: ^18.2.1
+  hydrated_bloc: ^11.0.2
   # Pinned transitively by flutter_localizations; an explicit constraint here
   # would eventually conflict with an SDK bump.
-  hydrated_bloc: ^11.0.0
   intl: any
   json_annotation: ^4.12.0
-  logger: ^2.7.0
-  material_ui: ^1.0.0
-  path_provider: ^2.1.6
-  stream_transform: ^2.1.1
+  logger: ^2.8.0
+  material_ui: ^1.14.0
+  path_provider: ^2.1.7
+  stream_transform: ^2.1.2
 
 dev_dependencies:
-  bloc_test: ^10.0.0
-  build_runner: ^2.16.0
+  bloc_test: ^10.0.2
+  build_runner: ^2.17.2
   flutter_test:
     sdk: flutter
-  go_router_builder: ^4.4.0
-  json_serializable: ^6.14.1
+  go_router_builder: ^4.5.5
+  json_serializable: ^6.15.2
   mocktail: ^1.0.5
 
 flutter:

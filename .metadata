@@ -4,7 +4,7 @@
 # This file should be version controlled.
 
 version:
-  revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+  revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
   channel: stable
 
 project_type: app
@@ -13,26 +13,26 @@ project_type: app
 migration:
   platforms:
     - platform: root
-      create_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
-      base_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
     - platform: android
-      create_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
-      base_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
     - platform: ios
-      create_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
-      base_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
     - platform: linux
-      create_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
-      base_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
     - platform: macos
-      create_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
-      base_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
     - platform: web
-      create_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
-      base_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
     - platform: windows
-      create_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
-      base_revision: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
 
   # User provided section
 
