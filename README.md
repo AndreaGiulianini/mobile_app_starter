@@ -260,6 +260,30 @@ Build iOS app:
 flutter build ios --release --dart-define-from-file=.env.prod
 ```
 
+### Signing the Android App
+
+Without a key of your own, release builds are signed with the debug key: enough to
+install them on a device, but the Play Store refuses them. To publish:
+
+1. Create the key, once, and keep a copy of it somewhere safe:
+   ```bash
+   keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA \
+     -keysize 2048 -validity 10000 -alias upload
+   ```
+2. Create `android/key.properties`. Git ignores it, and the key too:
+   ```properties
+   storePassword=<password>
+   keyPassword=<password>
+   keyAlias=upload
+   storeFile=/Users/<you>/upload-keystore.jks
+   ```
+3. Build the bundle for the store:
+   ```bash
+   flutter build appbundle --release --dart-define-from-file=.env.prod
+   ```
+
+For iOS, choose your team in Xcode, under *Signing & Capabilities*.
+
 Clean build files:
 ```bash
 flutter clean
@@ -359,7 +383,7 @@ flutter pub global run devtools
 ## 🔐 Security
 
 - **Environment Values**: compiled into the app from the tracked `.env.*` files, so they are public by definition. A real secret stays on a server
-- **Release Signing**: Debug signing removed from release builds
+- **Release Signing**: with your own key, read from a file that git ignores ([how](#signing-the-android-app))
 - **R8 / ProGuard**: Enabled for release builds. `android/app/proguard-rules.pro`
   is intentionally comment-only — the platform defaults, the rules the Flutter
   Gradle plugin injects, and each plugin AAR's own consumer rules already cover
