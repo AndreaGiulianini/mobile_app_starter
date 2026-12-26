@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -8,10 +9,43 @@ import 'package:mobile_app_starter/cubit/pokemon_cubit.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
 import 'package:mobile_app_starter/repository/pokemon_repository.dart';
 import 'package:mobile_app_starter/router/routes.dart';
+import 'package:mobile_app_starter/service/client.dart';
 
+import '../helpers/fake_http_client_adapter.dart';
+import '../helpers/fixtures.dart';
 import '../helpers/pump_app.dart';
 
 void main() {
+  Future<GoRouter> pumpRouter(
+    WidgetTester tester, {
+    PokemonRepository? repository,
+    PokemonCubit? cubit,
+  }) async {
+    final GoRouter router = GoRouter(routes: $appRoutes);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      RepositoryProvider<PokemonRepository>.value(
+        value: repository ?? MockPokemonRepository(),
+        child: MultiBlocProvider(
+          providers: <BlocProvider<dynamic>>[
+            BlocProvider<PokemonCubit>.value(
+              value: cubit ?? buildMockPokemonCubit(),
+            ),
+            BlocProvider<SearchBloc>.value(value: buildMockSearchBloc()),
+            BlocProvider<FavoritesBloc>.value(value: buildMockFavoritesBloc()),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    return router;
+  }
+
   group('app routes', () {
     testWidgets('build MaterialPage, not NoTransitionPage', (
       WidgetTester tester,
@@ -19,29 +53,7 @@ void main() {
       // Guards a silent failure: when go_router does not recognize the app's
       // MaterialApp it falls back to NoTransitionPage and every page transition
       // disappears, with no error or log. go_router 17 did, under material_ui.
-      final GoRouter router = GoRouter(routes: $appRoutes);
-      addTearDown(router.dispose);
-
-      await tester.pumpWidget(
-        RepositoryProvider<PokemonRepository>.value(
-          value: MockPokemonRepository(),
-          child: MultiBlocProvider(
-            providers: <BlocProvider<dynamic>>[
-              BlocProvider<PokemonCubit>.value(value: buildMockPokemonCubit()),
-              BlocProvider<SearchBloc>.value(value: buildMockSearchBloc()),
-              BlocProvider<FavoritesBloc>.value(
-                value: buildMockFavoritesBloc(),
-              ),
-            ],
-            child: MaterialApp.router(
-              routerConfig: router,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      await pumpRouter(tester);
 
       final Navigator navigator = tester.widget<Navigator>(
         find.byType(Navigator).last,
@@ -55,6 +67,58 @@ void main() {
           reason: 'Route built a ${page.runtimeType}, without transitions.',
         );
       }
+    });
+
+    testWidgets('the artwork flies to the detail screen and back', (
+      WidgetTester tester,
+    ) async {
+      // A Hero only takes off when both routes have it on the first frame, and
+      // the detail screen used to start on a spinner.
+      final PokemonRepository repository = PokemonRepository(
+        ClientAPI(
+          dio: Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = FakeHttpClientAdapter(
+              (RequestOptions options) async => jsonBody(
+                options.uri.path == '/pokemon'
+                    ? pokemonListJson(count: 1, total: 1)
+                    // No sprites: the placeholder icon, not a network image.
+                    : (pokemonDetailJson(1)..remove('sprites')),
+              ),
+            ),
+        ),
+      );
+      final PokemonCubit cubit = PokemonCubit(repository);
+      addTearDown(cubit.close);
+      final GoRouter router = await pumpRouter(
+        tester,
+        repository: repository,
+        cubit: cubit,
+      );
+      await tester.pumpAndSettle();
+
+      // In flight, the artwork is drawn in the overlay, outside its Hero.
+      bool isFlying() {
+        final Finder artwork = find.byIcon(Icons.catching_pokemon);
+        return artwork.evaluate().length >
+            find
+                .descendant(of: find.byType(Hero), matching: artwork)
+                .evaluate()
+                .length;
+      }
+
+      await tester.tap(find.text('Pokemon-1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(isFlying(), isTrue, reason: 'no flight towards the detail');
+
+      await tester.pumpAndSettle();
+      expect(isFlying(), isFalse);
+
+      router.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(isFlying(), isTrue, reason: 'no flight back to the list');
+      await tester.pumpAndSettle();
     });
 
     test('the detail route builds a type-safe location', () {

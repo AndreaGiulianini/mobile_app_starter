@@ -49,8 +49,12 @@ class PokemonRepository {
     );
   }
 
+  /// The detail already in memory, if any. Synchronous, so a screen can use it
+  /// on its first frame.
+  Pokemon? cachedById(int id) => _detailCache[id];
+
   Future<Pokemon> getById(int id, {CancelToken? cancelToken}) async {
-    final Pokemon? cached = _detailCache[id];
+    final Pokemon? cached = cachedById(id);
     if (cached != null) {
       return cached;
     }

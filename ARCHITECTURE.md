@@ -118,17 +118,19 @@ post-frame callback, guarded by `mounted`. The view owns the trigger, not the
 cubit's constructor: a fetch started in the constructor can neither be awaited
 nor stubbed, and a synchronous throw from it lands in the middle of `build`.
 
-**5 · The cubit runs the command.** `load()` cancels any previous token, makes
-a fresh `CancelToken`, and emits `PokemonDetailLoading` before awaiting. On the
-first run that emit equals the initial state, so Equatable dedupes it and no
-rebuild happens; on a retry from `PokemonDetailFailure` it is what swaps the
-error view back to the spinner.
+**5 · The cubit runs the command, if it has to.** The cubit asked the repository
+for `cachedById(id)` when it was created. A card you can *see* has already been
+fetched — the grid's `_withDetails` hydrated it — so tapping one normally starts
+in `PokemonDetailLoaded`: `load()` returns at once and no request is made. That
+first frame matters, because a `Hero` only flies if both routes have it.
 
-**6 · The repository answers, often without the network.** `getById` checks
-`_detailCache` first. In practice a card you can *see* has already been through
-this method — the grid's `_withDetails` hydrated it through the same
-`getById` — so tapping a visible Pokémon is normally a cache hit, no request is
-made at all, and `PokemonDetailLoaded` lands on the next frame. A miss falls
+Otherwise (a deep link, a card whose detail had failed) `load()` cancels any
+previous token, makes a fresh `CancelToken`, and emits `PokemonDetailLoading`
+before awaiting. On the first run that emit equals the initial state, so
+Equatable dedupes it and no rebuild happens; on a retry from
+`PokemonDetailFailure` it is what swaps the error view back to the spinner.
+
+**6 · The repository answers.** `getById` checks `_detailCache` too. A miss falls
 through to the client and the result is cached on the way back.
 
 **7 · The client talks to Dio.** `getPokemonById` builds

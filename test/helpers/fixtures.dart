@@ -5,9 +5,13 @@ library;
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
 
 /// Returns [count] entries whose ids start at `offset + 1`.
-Map<String, dynamic> pokemonListJson({int offset = 0, int count = 20}) {
+Map<String, dynamic> pokemonListJson({
+  int offset = 0,
+  int count = 20,
+  int total = 1302,
+}) {
   return <String, dynamic>{
-    'count': 1302,
+    'count': total,
     'results': List<Map<String, dynamic>>.generate(count, (int i) {
       final int id = offset + i + 1;
       return <String, dynamic>{

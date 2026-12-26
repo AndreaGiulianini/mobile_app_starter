@@ -34,6 +34,23 @@ void main() {
     });
 
     blocTest<PokemonDetailCubit, PokemonDetailState>(
+      'starts from a Pokémon already in memory and fetches nothing',
+      setUp: () =>
+          when(() => repository.cachedById(25))
+              .thenReturn(buildPokemon(id: 25, name: 'pikachu')),
+      build: () => PokemonDetailCubit(repository, 25),
+      act: (PokemonDetailCubit cubit) => cubit.load(),
+      expect: () => const <PokemonDetailState>[],
+      verify: (PokemonDetailCubit cubit) {
+        expect(cubit.state, isA<PokemonDetailLoaded>());
+        verifyNever(
+          () =>
+              repository.getById(any(), cancelToken: any(named: 'cancelToken')),
+        );
+      },
+    );
+
+    blocTest<PokemonDetailCubit, PokemonDetailState>(
       'loads the requested Pokémon',
       setUp: () {
         when(

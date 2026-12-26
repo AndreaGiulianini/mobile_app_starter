@@ -14,7 +14,13 @@ import 'package:mobile_app_starter/repository/pokemon_repository.dart';
 class PokemonDetailCubit extends Cubit<PokemonDetailState>
     with SafeEmit<PokemonDetailState> {
   PokemonDetailCubit(this._repository, this.id)
-    : super(const PokemonDetailLoading());
+    : super(_initialState(_repository.cachedById(id)));
+
+  /// A Pokémon tapped in a grid is already in memory. Starting from it draws
+  /// the artwork on the first frame, which the Hero needs to take off.
+  static PokemonDetailState _initialState(Pokemon? cached) => cached == null
+      ? const PokemonDetailLoading()
+      : PokemonDetailLoaded(cached);
 
   final PokemonRepository _repository;
   final int id;
@@ -23,6 +29,9 @@ class PokemonDetailCubit extends Cubit<PokemonDetailState>
   CancelToken? _requestToken;
 
   Future<void> load() async {
+    if (state is PokemonDetailLoaded) {
+      return;
+    }
     _requestToken?.cancel();
     final CancelToken token = CancelToken();
     _requestToken = token;
