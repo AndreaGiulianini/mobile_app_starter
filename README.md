@@ -26,7 +26,11 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
   service locator
 - **Type-safe Routing**: go_router with code generation
 - **Environment Configuration**: Multiple environment support (.env files)
-- **Theming**: Material 3 with light/dark mode support
+- **Tabs**: a typed `StatefulShellRoute`, so each tab keeps its scroll position
+  and its open screens
+- **Settings**: theme and language chosen in the app or taken from the device,
+  in a `HydratedCubit`
+- **Theming**: Material 3, light and dark
 - **Error Handling**: a sealed exception hierarchy, localized by type in the UI
 - **Localization**: Built-in `gen_l10n` with ARB files and type-safe getters
 - **Network Layer**: Dio with custom error handling and logging
@@ -66,7 +70,9 @@ lib/
 │   ├── pokemon_cubit.dart         # Paginated list
 │   ├── pokemon_state.dart         # Sealed state hierarchy
 │   ├── pokemon_detail_cubit.dart  # Route-scoped detail loader
-│   └── pokemon_detail_state.dart  # Sealed state hierarchy
+│   ├── pokemon_detail_state.dart  # Sealed state hierarchy
+│   ├── settings_cubit.dart        # HydratedCubit: theme and language
+│   └── settings_state.dart
 │
 ├── repository/
 │   └── pokemon_repository.dart    # UI -> Bloc -> Repository -> API
@@ -86,6 +92,7 @@ lib/
 │       └── pokemon_dto.g.dart     # Generated JSON serialization
 │
 ├── router/                         # Navigation
+│   ├── app_shell.dart             # Navigation bar around the tabs
 │   ├── routes.dart                # Route definitions (go_router)
 │   └── routes.g.dart              # Generated routes
 │
@@ -95,8 +102,10 @@ lib/
 │   │   └── widgets/
 │   │       ├── pokemon_card.dart  # Card, Hero source, tap -> detail
 │   │       └── search_field.dart  # Dispatches one event per keystroke
-│   └── pokemon_detail_screen/
-│       └── pokemon_detail_screen.dart
+│   ├── pokemon_detail_screen/
+│   │   └── pokemon_detail_screen.dart
+│   └── settings_screen/
+│       └── settings_screen.dart   # Theme and language
 │
 ├── widgets/                        # Reusable across screens
 │   ├── app_state_views.dart       # Loading / error / empty placeholders
@@ -123,7 +132,7 @@ test/
 ├── app_test.dart                   # MyApp with its real providers
 ├── bloc/                           # SearchBloc and FavoritesBloc
 ├── core/errors/                    # Localized messages
-├── cubit/                          # PokemonCubit / PokemonDetailCubit
+├── cubit/                          # PokemonCubit, PokemonDetailCubit, SettingsCubit
 ├── l10n/                           # ARB key-parity check (en vs it)
 ├── repository/                     # Caching, hydration, partial failures
 ├── router/                         # Page-type regression test
@@ -318,9 +327,8 @@ the other ~26 on Material's default palette, unrelated to these colours. One
 `_base(ColorScheme)` builder produces both themes, so light and dark cannot
 drift apart. Theme configuration is in `lib/core/themes/app_theme.dart`.
 
-⚠️ `darkTheme` is wired into `MaterialApp` but nothing switches `themeMode`, so
-only the OS setting can reach it. A theme cubit would be ~30 lines — see
-[Known gaps](ARCHITECTURE.md#known-gaps).
+The app follows the system setting until the user picks a theme in the settings;
+`SettingsCubit` keeps the choice.
 
 ## 🌐 Localization
 
@@ -330,13 +338,15 @@ The app uses Flutter's built-in `gen_l10n` — no third-party dependency.
   template and every resource in it needs an `@`-description
   (`required-resource-attributes: true` in `l10n.yaml`).
 - Add a language by dropping in `app_<locale>.arb`. It is picked up
-  automatically — `supportedLocales` is derived from the filenames.
+  automatically — `supportedLocales` is derived from the filenames, and the list
+  in the settings from `supportedLocales`. iOS also wants it in
+  `CFBundleLocalizations`, in `ios/Runner/Info.plist`.
 - Generation runs on `flutter pub get`, `flutter run` and `flutter build`. It
   does **not** run on `flutter analyze`, which is why the generated Dart is
   committed: a fresh clone would otherwise be a wall of red in the IDE.
 - Call sites use `AppLocalizations.of(context).key`. The getter is
   non-nullable, so no `!` is needed.
-- The locale follows the device.
+- The locale follows the device until the user picks a language in the settings.
 - Errors are localized by type: `error.localizedMessage(l10n)`. The `message` of
   an `AppException` is for the logs.
 - Pokémon types come from the API as English keys and are translated with one

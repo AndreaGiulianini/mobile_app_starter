@@ -1,6 +1,13 @@
 {
   "@@locale": "it",
   "appTitle": "Pokédex",
+  "languageName": "Italiano",
+  "settingsTitle": "Impostazioni",
+  "settingsTheme": "Tema",
+  "settingsThemeLight": "Chiaro",
+  "settingsThemeDark": "Scuro",
+  "settingsLanguage": "Lingua",
+  "settingsSameAsDevice": "Come il dispositivo",
   "pokedexLoading": "Caricamento Pokémon...",
   "pokedexLoadingMore": "Caricamento altri Pokémon...",
   "pokedexEmpty": "Nessun Pokémon trovato",

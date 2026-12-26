@@ -4,6 +4,34 @@
   "@appTitle": {
     "description": "Application title. Shown in the app bar and in the OS task switcher."
   },
+  "languageName": "English",
+  "@languageName": {
+    "description": "The name of this language in the language itself, for the list in the settings."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the settings screen and label of its tab."
+  },
+  "settingsTheme": "Theme",
+  "@settingsTheme": {
+    "description": "Heading above the light/dark choices."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Always the light theme."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Always the dark theme."
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Heading above the list of languages."
+  },
+  "settingsSameAsDevice": "Same as the device",
+  "@settingsSameAsDevice": {
+    "description": "First choice for both theme and language: follow the system setting."
+  },
   "pokedexLoading": "Loading Pokémon...",
   "@pokedexLoading": {
     "description": "Full-screen message shown while the first page of Pokémon is being fetched."

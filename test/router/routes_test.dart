@@ -96,9 +96,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // In flight, the artwork is drawn in the overlay, outside its Hero.
+      // In flight, the artwork is drawn in the overlay, outside its Hero. The
+      // tab has the same icon, but without a size.
       bool isFlying() {
-        final Finder artwork = find.byIcon(Icons.catching_pokemon);
+        final Finder artwork = find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is Icon &&
+              widget.icon == Icons.catching_pokemon &&
+              widget.size != null,
+        );
         return artwork.evaluate().length >
             find
                 .descendant(of: find.byType(Hero), matching: artwork)

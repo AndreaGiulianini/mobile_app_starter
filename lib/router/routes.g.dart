@@ -6,20 +6,42 @@ part of 'routes.dart';
 // GoRouterGenerator
 // **************************************************************************
 
-List<RouteBase> get $appRoutes => [$pokedexScreenPage];
+List<RouteBase> get $appRoutes => [$appShellRoute];
 
-RouteBase get $pokedexScreenPage => GoRouteData.$route(
-  path: '/',
-  hasOverriddenOnExit: false,
-  factory: $PokedexScreenPage._fromState,
-  routes: [
-    GoRouteData.$route(
-      path: 'pokemon/:id',
-      hasOverriddenOnExit: false,
-      factory: $PokemonDetailPage._fromState,
+RouteBase get $appShellRoute => StatefulShellRouteData.$route(
+  factory: $AppShellRouteExtension._fromState,
+  branches: [
+    StatefulShellBranchData.$branch(
+      routes: [
+        GoRouteData.$route(
+          path: '/',
+          hasOverriddenOnExit: false,
+          factory: $PokedexScreenPage._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'pokemon/:id',
+              hasOverriddenOnExit: false,
+              factory: $PokemonDetailPage._fromState,
+            ),
+          ],
+        ),
+      ],
+    ),
+    StatefulShellBranchData.$branch(
+      routes: [
+        GoRouteData.$route(
+          path: '/settings',
+          hasOverriddenOnExit: false,
+          factory: $SettingsPage._fromState,
+        ),
+      ],
     ),
   ],
 );
+
+extension $AppShellRouteExtension on AppShellRoute {
+  static AppShellRoute _fromState(GoRouterState state) => const AppShellRoute();
+}
 
 mixin $PokedexScreenPage on GoRouteData {
   static PokedexScreenPage _fromState(GoRouterState state) =>
@@ -52,6 +74,26 @@ mixin $PokemonDetailPage on GoRouteData {
   String get location => GoRouteData.$location(
     '/pokemon/${Uri.encodeComponent(_self.id.toString())}',
   );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $SettingsPage on GoRouteData {
+  static SettingsPage _fromState(GoRouterState state) => const SettingsPage();
+
+  @override
+  String get location => GoRouteData.$location('/settings');
 
   @override
   void go(BuildContext context) => context.go(location);

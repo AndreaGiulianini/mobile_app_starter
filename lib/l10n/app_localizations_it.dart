@@ -13,6 +13,27 @@ class AppLocalizationsIt extends AppLocalizations {
   String get appTitle => 'Pokédex';
 
   @override
+  String get languageName => 'Italiano';
+
+  @override
+  String get settingsTitle => 'Impostazioni';
+
+  @override
+  String get settingsTheme => 'Tema';
+
+  @override
+  String get settingsThemeLight => 'Chiaro';
+
+  @override
+  String get settingsThemeDark => 'Scuro';
+
+  @override
+  String get settingsLanguage => 'Lingua';
+
+  @override
+  String get settingsSameAsDevice => 'Come il dispositivo';
+
+  @override
   String get pokedexLoading => 'Caricamento Pokémon...';
 
   @override

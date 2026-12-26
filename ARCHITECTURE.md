@@ -182,6 +182,7 @@ The app uses both on purpose, and the split is the point.
 | `PokemonCubit` | Paginated list | Inputs are plain commands (`loadPokemon`, `loadMore`). No *stream* of inputs to transform, so events would be pure ceremony. |
 | `PokemonDetailCubit` | One Pokémon | Same, and scoped to the route rather than the app. It does cancel its request on close — but with a `CancelToken`, which needs no event plumbing. |
 | `SearchBloc` | Search-as-you-type | Needs an `EventTransformer`. **A cubit has no seam between "input arrives" and "handler runs"**, so debouncing would have to be hand-rolled in the widget with timers. |
+| `SettingsCubit` | Theme and language | Two setters. `HydratedCubit`, so the choice survives a restart; each value is parsed on its own, so an unknown one does not take the other with it. |
 | `FavoritesBloc` | Favourites | Toggling is an *event* the UI reports, not a command with a computed result — and events show up in `BlocObserver.onEvent`. Also `HydratedBloc`, so persistence is free. |
 
 **Rule of thumb:** reach for a `Bloc` when you need to *transform the stream of
@@ -385,7 +386,7 @@ Lifetimes are chosen, not defaulted:
 |---|---|---|
 | `Dio`, `ClientAPI` | the app | One connection pool. `createDio()` returns it configured (base URL, timeouts, debug interceptor): an owner must not mutate a dependency it was handed. |
 | `PokemonRepository` | the app | It caches the name index and the detail payloads. A new one per screen would refetch ~90 KB per search. |
-| `PokemonCubit`, `SearchBloc`, `FavoritesBloc` | the app | Provided above the router, because the list, its search and the hearts must survive a visit to the detail screen. |
+| `PokemonCubit`, `SearchBloc`, `FavoritesBloc`, `SettingsCubit` | the app | Provided above the router, because the list, its search and the hearts must survive a visit to the detail screen, and `MaterialApp` itself reads the settings. |
 | `PokemonDetailCubit` | the route | Created inside the route: built on push, closed on pop. |
 
 **Ownership rule for providers.** `BlocProvider(create:)` owns the bloc and
@@ -405,6 +406,13 @@ PokemonDetailPage(id: pokemon.pokemonId).go(context);
 ```
 
 Change `path: 'pokemon/:id'` and every call site fails to compile.
+
+The tabs are the branches of a `StatefulShellRoute` (`AppShellRoute`), and
+`AppShell` draws the navigation bar around them. Each branch has a navigator of
+its own: a tab keeps its scroll position and its open screens while another one
+is in front, and tapping the current tab goes back to its first screen. To add a
+tab, add a branch in `routes.dart` and a destination in `AppShell`, in the same
+order.
 
 go_router picks its page builder from the type of the `MaterialApp` above it,
 and when it does not recognize one it falls back to `NoTransitionPage` for every
@@ -541,14 +549,11 @@ pass — worth doing for anything guarding a *silent* failure:
 
 ## Known gaps
 
-- **No in-app theme switch.** `AppTheme.darkTheme` is wired into `MaterialApp`
-  and follows the system setting, but nothing in the app switches `themeMode`.
-  A theme cubit would be ~30 lines.
 - **Pokémon and ability names are in English.** Types are translated in the ARB
   files because there are nineteen of them; the names would take one request to
   `/pokemon-species/{id}` or `/ability/{id}` each.
 - **No retry/backoff on transient failures.** A single 503 on a page fetch
-  surfaces as an error state (list) or a SnackBar (loadMore). A
+  surfaces as an error, full screen (list) or below the list (loadMore). A
   `RetryInterceptor` limited to idempotent GETs would go where the other
   interceptors do: `createDio()` in `lib/service/dio_factory.dart`.
 - **The detail cache is unbounded.** ~1.5 KB per Pokémon and at most ~1350

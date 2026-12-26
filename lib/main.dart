@@ -13,6 +13,8 @@ import 'package:mobile_app_starter/core/observers/app_bloc_observer.dart';
 import 'package:mobile_app_starter/core/storage/app_storage.dart';
 import 'package:mobile_app_starter/core/themes/app_theme.dart';
 import 'package:mobile_app_starter/cubit/pokemon_cubit.dart';
+import 'package:mobile_app_starter/cubit/settings_cubit.dart';
+import 'package:mobile_app_starter/cubit/settings_state.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
 import 'package:mobile_app_starter/repository/pokemon_repository.dart';
 import 'package:mobile_app_starter/router/routes.dart';
@@ -111,23 +113,32 @@ class _MyAppState extends State<MyApp> {
           BlocProvider<FavoritesBloc>(
             create: (BuildContext context) => FavoritesBloc(),
           ),
+          BlocProvider<SettingsCubit>(
+            create: (BuildContext context) => SettingsCubit(),
+          ),
         ],
-        child: MaterialApp.router(
-          builder: (BuildContext context, Widget? child) =>
-              // octo_image, under cached_network_image, still imports the legacy
-              // Material; the bridge maps this app's theme onto it. Deprecated
-              // by design, being a migration shim. Remove once it migrates.
-              // ignore: deprecated_member_use
-              MaterialUiCompatibilityBridge(child: child!),
-          // Localizes the OS task-switcher label too.
-          onGenerateTitle: (BuildContext context) =>
-              AppLocalizations.of(context).appTitle,
-          routerConfig: _router,
-          // Already bundles the Material/Widgets/Cupertino global delegates.
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
+        child: BlocBuilder<SettingsCubit, SettingsState>(
+          builder: (BuildContext context, SettingsState settings) =>
+              MaterialApp.router(
+                builder: (BuildContext context, Widget? child) =>
+                    // octo_image, under cached_network_image, still imports
+                    // the legacy Material; the bridge maps this app's theme
+                    // onto it. Deprecated by design, being a migration shim.
+                    // Remove once it migrates.
+                    // ignore: deprecated_member_use
+                    MaterialUiCompatibilityBridge(child: child!),
+                // Localizes the OS task-switcher label too.
+                onGenerateTitle: (BuildContext context) =>
+                    AppLocalizations.of(context).appTitle,
+                routerConfig: _router,
+                // Bundles the Material, Widgets and Cupertino delegates too.
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                theme: AppTheme.lightTheme,
+                darkTheme: AppTheme.darkTheme,
+                themeMode: settings.themeMode,
+                locale: settings.locale,
+              ),
         ),
       ),
     );

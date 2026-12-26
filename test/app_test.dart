@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/core/storage/app_storage.dart';
 import 'package:mobile_app_starter/main.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
 import 'package:mobile_app_starter/model/classes/pokemon_page.dart';
 import 'package:mobile_app_starter/repository/pokemon_repository.dart';
+import 'package:mobile_app_starter/screens/pokemon_detail_screen/pokemon_detail_screen.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/fixtures.dart';
@@ -44,6 +46,50 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+    });
+
+    testWidgets('a tab keeps its open screen until it is tapped again', (
+      WidgetTester tester,
+    ) async {
+      when(() => repository.cachedById(1))
+          .thenReturn(buildPokemon(id: 1, name: 'bulbasaur'));
+      final Finder detail = find.byType(PokemonDetailScreen);
+      Future<void> tapTab(String label) async {
+        await tester.tap(find.widgetWithText(NavigationDestination, label));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(MyApp(pokemonRepository: repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bulbasaur'));
+      await tester.pumpAndSettle();
+      expect(detail, findsOneWidget);
+
+      await tapTab('Settings');
+      expect(detail, findsNothing);
+      await tapTab('Pokédex');
+      expect(detail, findsOneWidget);
+      await tapTab('Pokédex');
+      expect(detail, findsNothing);
+    });
+
+    testWidgets('the settings change theme and language at once', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(MyApp(pokemonRepository: repository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark'));
+      await tester.tap(find.text('Italiano'));
+      await tester.pumpAndSettle();
+
+      expect(
+        Theme.of(tester.element(find.byType(NavigationBar))).brightness,
+        Brightness.dark,
+      );
+      expect(find.widgetWithText(AppBar, 'Impostazioni'), findsOneWidget);
     });
   });
 }

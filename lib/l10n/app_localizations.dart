@@ -101,6 +101,48 @@ abstract class AppLocalizations {
   /// **'Pokédex'**
   String get appTitle;
 
+  /// The name of this language in the language itself, for the list in the settings.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageName;
+
+  /// Title of the settings screen and label of its tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Heading above the light/dark choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// Always the light theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// Always the dark theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// Heading above the list of languages.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// First choice for both theme and language: follow the system setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the device'**
+  String get settingsSameAsDevice;
+
   /// Full-screen message shown while the first page of Pokémon is being fetched.
   ///
   /// In en, this message translates to:
