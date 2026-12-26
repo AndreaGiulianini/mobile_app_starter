@@ -27,9 +27,7 @@ analyzer:
     # to annotate every member in every test, assert, etc, when we deprecate something)
     deprecated_member_use_from_same_package: ignore
   exclude:
-    - lib/router/*.g.dart
-    - lib/model/classes/*.g.dart
-    - lib/model/dtos/*.g.dart
+    - lib/**/*.g.dart
     - build/**
     - android/**
     - ios/**

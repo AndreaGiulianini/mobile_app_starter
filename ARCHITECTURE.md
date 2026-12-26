@@ -25,6 +25,20 @@ Each layer only knows the one below it.
 | Repository | `ClientAPI`, domain models | Widgets, `BuildContext` |
 | `ClientAPI` | Dio | Blocs, widgets, `AppConfig` |
 
+The folders follow the same split, as in [Flutter's guide](https://docs.flutter.dev/app-architecture/case-study#package-structure):
+
+- **`ui/` is by feature.** The screen, its bloc and its private widgets sit in
+  one folder, so changing or deleting a feature means opening one place.
+- **`data/` is by type.** Every feature shows Pokémon, so a repository belongs to
+  none of them. If a project grows several subjects (orders, payments…), group
+  `data/` by subject rather than moving it into the features.
+- **`domain/`** holds what both sides know: the models and `AppException`.
+- **`ui/core/`** holds what several features show. It should not know any of them,
+  with one exception: `FavoriteButton` reads `FavoritesBloc`, because the heart
+  is on every card.
+
+Folders do not enforce any of this; the import list of a file is where to look.
+
 **Why the repository exists.** Without it, blocs end up holding transport
 details, and any logic shared by two blocs gets duplicated into both. Two things
 here make that concrete:
@@ -71,17 +85,17 @@ mostly footnotes.
 
 ```
 PokemonCard.onTap
- └─▶ PokemonDetailPage(id:).go(context)      router/routes.dart
-      └─▶ PokemonDetailScreen(id:)           screens/pokemon_detail_screen/
+ └─▶ PokemonDetailPage(id:).go(context)      routing/routes.dart
+      └─▶ PokemonDetailScreen(id:)           ui/pokemon_detail/widgets/
            └─▶ BlocProvider ── creates ──▶ PokemonDetailCubit
-                └─▶ load()                   cubit/pokemon_detail_cubit.dart
+                └─▶ load()                   ui/pokemon_detail/bloc/
                      └─▶ PokemonRepository.getById()   ← cache checked here
                           └─▶ ClientAPI.request() ──▶ Dio ──▶ PokeAPI
                                         │
         BlocBuilder ◀── PokemonDetailLoaded ◀┘
 ```
 
-**1 · The tap.** `PokemonCard` (`screens/pokedex_screen/widgets/pokemon_card.dart`)
+**1 · The tap.** `PokemonCard` (`ui/core/widgets/pokemon_card.dart`)
 puts an `InkWell` over the card's whole content and calls the `onTap` it was
 given. The screen decides where that goes, and for the Pokédex it is one line:
 
@@ -309,8 +323,8 @@ method on a State. Methods cannot be `const`, rebuild whenever their host
 rebuilds regardless of whether their inputs changed, and are invisible in the
 widget inspector.
 
-`lib/widgets/` holds everything used by more than one screen. Screen-private
-widgets stay under that screen's folder — `search_field.dart` is only ever the
+`lib/ui/core/widgets/` holds everything used by more than one feature. The others
+stay in the `widgets/` of their feature — `search_field.dart` is only ever the
 Pokédex app bar, so it lives there.
 
 | Widget | Notes |
@@ -319,7 +333,8 @@ Pokédex app bar, so it lives there.
 | `AppLoadingMoreIndicator` / `AppLoadMoreError` | Foot of a paginated list |
 | `PokemonGrid` | Shared by the paginated list, search results and favourites. The screen passes `onPokemonTap`, because each tab has its own detail route |
 | `PokemonTypeChip` | `.small()` for the card, `.large()` for detail |
-| `AbilityChip`, `StatBar`, `LabelledValueRow`, `SectionTitle` | Detail-screen building blocks |
+| `SectionTitle` | Heading of a group of rows, in the detail and in the settings |
+| `AbilityChip`, `StatBar`, `LabelledValueRow` | Detail-screen building blocks, in its own folder |
 | `FavoriteButton` | Used by both the card and the detail app bar |
 
 Two API choices worth copying:
@@ -423,7 +438,7 @@ the Pokédex tab, and back would land there.
 go_router picks its page builder from the type of the `MaterialApp` above it,
 and when it does not recognize one it falls back to `NoTransitionPage` for every
 route: no error, no log, just no page transitions. go_router 17 did that under
-`material_ui`; 18 knows the package. `test/router/routes_test.dart` asserts that
+`material_ui`; 18 knows the package. `test/routing/routes_test.dart` asserts that
 the routes build a `MaterialPage`, so a mismatch cannot come back unnoticed.
 
 ---
@@ -555,13 +570,16 @@ pass — worth doing for anything guarding a *silent* failure:
 
 ## Known gaps
 
+- **`Pokemon` parses its own JSON.** It is a domain model with the shape of the
+  API response, so a change in the API reaches the widgets. Separate API models in
+  `data/models/` would stop it at the repository.
 - **Pokémon and ability names are in English.** Types are translated in the ARB
   files because there are nineteen of them; the names would take one request to
   `/pokemon-species/{id}` or `/ability/{id}` each.
 - **No retry/backoff on transient failures.** A single 503 on a page fetch
   surfaces as an error, full screen (list) or below the list (loadMore). A
   `RetryInterceptor` limited to idempotent GETs would go where the other
-  interceptors do: `createDio()` in `lib/service/dio_factory.dart`.
+  interceptors do: `createDio()` in `lib/data/services/dio_factory.dart`.
 - **The detail cache is unbounded.** ~1.5 KB per Pokémon and at most ~1350
   entries, so the ceiling is ~2 MB — acceptable, but worth an LRU if the data
   set were larger.

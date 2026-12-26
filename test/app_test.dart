@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_app_starter/core/storage/app_storage.dart';
+import 'package:mobile_app_starter/data/repositories/pokemon_repository.dart';
+import 'package:mobile_app_starter/data/services/app_storage.dart';
+import 'package:mobile_app_starter/domain/models/pokemon.dart';
+import 'package:mobile_app_starter/domain/models/pokemon_page.dart';
 import 'package:mobile_app_starter/main.dart';
-import 'package:mobile_app_starter/model/classes/pokemon.dart';
-import 'package:mobile_app_starter/model/classes/pokemon_page.dart';
-import 'package:mobile_app_starter/repository/pokemon_repository.dart';
-import 'package:mobile_app_starter/screens/pokemon_detail_screen/pokemon_detail_screen.dart';
+import 'package:mobile_app_starter/ui/pokemon_detail/widgets/pokemon_detail_screen.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/fixtures.dart';

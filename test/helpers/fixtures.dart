@@ -2,7 +2,7 @@
 /// [buildPokemon] builds a model directly. See ARCHITECTURE.md, "Testing".
 library;
 
-import 'package:mobile_app_starter/model/classes/pokemon.dart';
+import 'package:mobile_app_starter/domain/models/pokemon.dart';
 
 /// Returns [count] entries whose ids start at `offset + 1`.
 Map<String, dynamic> pokemonListJson({
