@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The debug and profile manifests declare it too, but only for the
+         Flutter tool: a release build has just this one. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="mobile_app_starter"
         android:name="${applicationName}"
