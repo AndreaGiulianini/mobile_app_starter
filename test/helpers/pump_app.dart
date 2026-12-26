@@ -25,8 +25,8 @@ class MockFavoritesBloc extends MockBloc<FavoritesEvent, FavoritesState>
 class MockPokemonRepository extends Mock implements PokemonRepository;
 
 /// Mounts [child] under the four providers and the localization every screen
-/// expects. Pass only the doubles you care about; the locale is pinned to
-/// English because assertions match the English ARB values.
+/// expects. Pass only the doubles you care about; the locale defaults to
+/// English because most assertions match the English ARB values.
 extension PumpApp on WidgetTester {
   Future<void> pumpApp(
     Widget child, {
@@ -34,6 +34,7 @@ extension PumpApp on WidgetTester {
     SearchBloc? searchBloc,
     FavoritesBloc? favoritesBloc,
     PokemonRepository? repository,
+    Locale locale = const Locale('en'),
   }) {
     final PokemonCubit pokemon = pokemonCubit ?? buildMockPokemonCubit();
     final SearchBloc search = searchBloc ?? buildMockSearchBloc();
@@ -49,7 +50,7 @@ extension PumpApp on WidgetTester {
             BlocProvider<FavoritesBloc>.value(value: favorites),
           ],
           child: MaterialApp(
-            locale: const Locale('en'),
+            locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: child,

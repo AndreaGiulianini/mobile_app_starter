@@ -27,7 +27,7 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
 - **Type-safe Routing**: go_router with code generation
 - **Environment Configuration**: Multiple environment support (.env files)
 - **Theming**: Material 3 with light/dark mode support
-- **Error Handling**: Custom exceptions with graceful fallbacks
+- **Error Handling**: a sealed exception hierarchy, localized by type in the UI
 - **Localization**: Built-in `gen_l10n` with ARB files and type-safe getters
 - **Network Layer**: Dio with custom error handling and logging
 - **Code Generation**: build_runner for routes and JSON serialization
@@ -51,7 +51,8 @@ lib/
 │   ├── observers/
 │   │   └── app_bloc_observer.dart # Logs bloc lifecycle; errors always
 │   ├── errors/
-│   │   └── app_exception.dart     # Custom exception classes
+│   │   ├── app_exception.dart     # Sealed exception hierarchy
+│   │   └── app_exception_l10n.dart # What the user reads for each of them
 │   ├── storage/
 │   │   └── app_storage.dart       # HydratedBloc storage, survives corruption
 │   └── themes/
@@ -121,6 +122,7 @@ test/
 ├── helpers/                        # Fixtures and a hand-rolled Dio adapter
 ├── app_test.dart                   # MyApp with its real providers
 ├── bloc/                           # SearchBloc and FavoritesBloc
+├── core/errors/                    # Localized messages
 ├── cubit/                          # PokemonCubit / PokemonDetailCubit
 ├── l10n/                           # ARB key-parity check (en vs it)
 ├── repository/                     # Caching, hydration, partial failures
@@ -334,11 +336,11 @@ The app uses Flutter's built-in `gen_l10n` — no third-party dependency.
   committed: a fresh clone would otherwise be a wall of red in the IDE.
 - Call sites use `AppLocalizations.of(context).key`. The getter is
   non-nullable, so no `!` is needed.
-- The locale follows the device. Server-provided error strings carried by
-  `AppException` are intentionally *not* localized — see the comment on
-  `AppException`. The generic fallbacks are: where there is no server message
-  the bloc emits `null` and the widget layer substitutes `searchFailed` or
-  `detailLoadFailed`.
+- The locale follows the device.
+- Errors are localized by type: `error.localizedMessage(l10n)`. The `message` of
+  an `AppException` is for the logs.
+- Pokémon types come from the API as English keys and are translated with one
+  ICU `select` (`pokemonType`). Pokémon and ability names stay in English.
 
 ## 📋 Code Guidelines
 

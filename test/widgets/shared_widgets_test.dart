@@ -42,6 +42,26 @@ void main() {
       expect(find.text('Flying'), findsOneWidget);
     });
 
+    testWidgets('translates the type, and shows an unknown one as it is', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpApp(
+        const Scaffold(
+          body: Column(
+            children: <Widget>[
+              PokemonTypeChip.large(type: 'grass'),
+              PokemonTypeChip.large(type: 'shadow'),
+            ],
+          ),
+        ),
+        locale: const Locale('it'),
+      );
+      await tester.pump();
+
+      expect(find.text('Erba'), findsOneWidget);
+      expect(find.text('Shadow'), findsOneWidget);
+    });
+
     testWidgets('sizes to its content, not to the parent constraints', (
       WidgetTester tester,
     ) async {

@@ -186,7 +186,7 @@ void main() {
     );
 
     blocTest<SearchBloc, SearchState>(
-      'a repository failure emits SearchFailure with its message',
+      'a repository failure emits SearchFailure with its exception',
       setUp: () {
         when(
           () => repository.searchByName(
@@ -202,9 +202,9 @@ void main() {
       expect: () => <Matcher>[
         isA<SearchLoading>(),
         isA<SearchFailure>().having(
-          (SearchFailure s) => s.message,
-          'message',
-          'offline',
+          (SearchFailure s) => s.error,
+          'error',
+          const NetworkException('offline'),
         ),
       ],
     );

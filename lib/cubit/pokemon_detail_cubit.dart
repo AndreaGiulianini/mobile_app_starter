@@ -43,13 +43,9 @@ class PokemonDetailCubit extends Cubit<PokemonDetailState>
       safeEmit(PokemonDetailLoaded(pokemon));
     } on RequestCancelledException {
       // Route popped or reload superseded; nothing left to render.
-    } on AppException catch (e, stackTrace) {
-      addError(e, stackTrace);
-      safeEmit(PokemonDetailFailure(e.message));
     } catch (e, stackTrace) {
       addError(e, stackTrace);
-      // No message: the widget layer localizes the generic fallback.
-      safeEmit(const PokemonDetailFailure());
+      safeEmit(PokemonDetailFailure(AppException.from(e, stackTrace)));
     }
   }
 

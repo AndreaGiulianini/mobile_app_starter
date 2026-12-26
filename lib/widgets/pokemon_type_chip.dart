@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/core/constants/pokemon_type_colors.dart';
 import 'package:mobile_app_starter/core/extensions/string_extensions.dart';
+import 'package:mobile_app_starter/l10n/app_localizations.dart';
 
 /// Coloured pill showing a Pokémon type.
 ///
@@ -37,6 +38,7 @@ class PokemonTypeChip extends StatelessWidget {
     required double fontSize,
   }) => height * MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
 
+  /// The API's own name, e.g. `fire`.
   final String type;
   final double _height;
   final double _fontSize;
@@ -67,7 +69,9 @@ class PokemonTypeChip extends StatelessWidget {
       child: Center(
         widthFactor: 1,
         child: Text(
-          type.capitalized,
+          // `capitalized` only matters for a type the ARB files do not know:
+          // it comes back as the API spells it.
+          AppLocalizations.of(context).pokemonType(type).capitalized,
           style: TextStyle(
             color: foreground,
             fontSize: _fontSize,

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:mobile_app_starter/core/errors/app_exception.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
 
 sealed class SearchState extends Equatable {
@@ -38,13 +39,10 @@ final class SearchEmpty extends SearchState {
 }
 
 final class SearchFailure extends SearchState {
-  const SearchFailure([this.message]);
+  const SearchFailure(this.error);
 
-  /// Null when there is no server-provided text; the UI falls back to the
-  /// localized `searchFailed` string. Blocs have no BuildContext, so the
-  /// lookup belongs to the widget layer.
-  final String? message;
+  final AppException error;
 
   @override
-  List<Object?> get props => <Object?>[message];
+  List<Object?> get props => <Object?>[error];
 }

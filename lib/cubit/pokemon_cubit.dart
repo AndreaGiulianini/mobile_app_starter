@@ -36,15 +36,9 @@ class PokemonCubit extends Cubit<PokemonState> with SafeEmit<PokemonState> {
         generation,
         _successFrom(page, previous: const <Pokemon>[], offset: 0),
       );
-    } on AppException catch (e, stackTrace) {
-      addError(e, stackTrace);
-      _safeEmit(generation, PokemonError(e.message));
     } catch (e, stackTrace) {
       addError(e, stackTrace);
-      _safeEmit(
-        generation,
-        const PokemonError('An unexpected error occurred. Please try again.'),
-      );
+      _safeEmit(generation, PokemonError(AppException.from(e, stackTrace)));
     }
   }
 

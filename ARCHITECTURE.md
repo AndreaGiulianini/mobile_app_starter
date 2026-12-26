@@ -154,13 +154,12 @@ neither aware of the other.
 
 ### When it fails
 
-The `try` in `load()` has three arms, and they are not interchangeable:
+The `try` in `load()` has two arms, and they are not interchangeable:
 
 | Caught | Emits | Rendered as |
 |---|---|---|
 | `RequestCancelledException` | nothing | nothing — see below |
-| `AppException` | `PokemonDetailFailure(e.message)` | the server's message + a Retry button |
-| anything else | `PokemonDetailFailure()` (no message) | the localized `detailLoadFailed` |
+| anything else | `PokemonDetailFailure(AppException.from(e, …))` | the [localized message](#errors) for that type of error + a Retry button |
 
 Retry calls the same `load()`, which is why step 5 re-emits `Loading`.
 
@@ -243,7 +242,7 @@ State hierarchies are `sealed`, and the UI switches over them with no `default`:
 ```dart
 return switch (state) {
   PokemonInitial() || PokemonLoading() => AppLoadingView(message: ...),
-  PokemonError(:final String message)  => AppErrorView.withRetry(...),
+  PokemonError(:final AppException error) => AppErrorView.withRetry(...),
   PokemonSuccess(:final List<Pokemon> pokemonList) => PokemonGrid(...),
   PokemonLoadingMore(:final List<Pokemon> currentList) => PokemonGrid(...),
 };
@@ -452,12 +451,17 @@ The types tied to a single code (401, 404, 400) state it as a `statusCode`
 override rather than a constructor argument: a `NotFoundException` *is* a 404,
 it does not merely happen to carry one.
 
-`AppException.message` is **not localized**. That layer has no `BuildContext`,
-and doing it properly means turning `message` into an error *code* and mapping
-code → string at the widget layer. That is the right refactor and a separate
-one; until then these read as English developer defaults. Where the bloc has
-no server-provided message at all it emits `null`, and the widget layer
-substitutes the localized generic string (`searchFailed`, `detailLoadFailed`).
+### What the user reads
+
+`AppException.message` is for the logs. The network layer has no `BuildContext`,
+and the text may come from the server, in whatever language it speaks. So the
+failure states carry the **exception**, and the widgets turn its *type* into a
+string with `error.localizedMessage(l10n)` (`app_exception_l10n.dart`).
+
+`AppException` is `sealed`, so that mapping is an exhaustive `switch`: a new
+subclass does not compile until someone decides what the user should read.
+`AppException.from` wraps anything outside the hierarchy in `UnknownException`,
+so a state never has to carry "no message" as a special case.
 
 ---
 
@@ -540,8 +544,9 @@ pass — worth doing for anything guarding a *silent* failure:
 - **No in-app theme switch.** `AppTheme.darkTheme` is wired into `MaterialApp`
   and follows the system setting, but nothing in the app switches `themeMode`.
   A theme cubit would be ~30 lines.
-- **Server-provided error strings are not localized** (see [Errors](#errors));
-  the generic fallbacks are.
+- **Pokémon and ability names are in English.** Types are translated in the ARB
+  files because there are nineteen of them; the names would take one request to
+  `/pokemon-species/{id}` or `/ability/{id}` each.
 - **No retry/backoff on transient failures.** A single 503 on a page fetch
   surfaces as an error state (list) or a SnackBar (loadMore). A
   `RetryInterceptor` limited to idempotent GETs would go where the other

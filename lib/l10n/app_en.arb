@@ -65,6 +65,16 @@
       }
     }
   },
+  "pokemonType": "{type, select, normal{Normal} fire{Fire} water{Water} electric{Electric} grass{Grass} ice{Ice} fighting{Fighting} poison{Poison} ground{Ground} flying{Flying} psychic{Psychic} bug{Bug} rock{Rock} ghost{Ghost} dragon{Dragon} dark{Dark} steel{Steel} fairy{Fairy} stellar{Stellar} other{{type}}}",
+  "@pokemonType": {
+    "description": "Name of a Pokémon type, as in the games. The key is the API name; an unknown one is shown as it is.",
+    "placeholders": {
+      "type": {
+        "type": "String",
+        "example": "fire"
+      }
+    }
+  },
   "searchHint": "Search Pokémon",
   "@searchHint": {
     "description": "Placeholder inside the search field in the Pokedex app bar."
@@ -92,10 +102,6 @@
       }
     }
   },
-  "searchFailed": "Search failed. Please try again.",
-  "@searchFailed": {
-    "description": "Shown when the search request errors out."
-  },
   "favoriteAdd": "Add to favourites",
   "@favoriteAdd": {
     "description": "Accessibility label for the favourite toggle when not yet favourited."
@@ -115,10 +121,6 @@
   "detailTypes": "Types",
   "@detailTypes": {
     "description": "Section heading above the type chips on the detail screen."
-  },
-  "detailLoadFailed": "Could not load this Pokémon.",
-  "@detailLoadFailed": {
-    "description": "Shown when the detail request fails."
   },
   "detailStats": "Base stats",
   "@detailStats": {
@@ -181,5 +183,29 @@
         "example": "6.9"
       }
     }
+  },
+  "errorNetwork": "Can't reach the server. Check your connection.",
+  "@errorNetwork": {
+    "description": "NetworkException: no connection, or a certificate problem."
+  },
+  "errorTimeout": "The server is taking too long to answer. Try again.",
+  "@errorTimeout": {
+    "description": "RequestTimeoutException."
+  },
+  "errorNotFound": "This Pokémon doesn't exist.",
+  "@errorNotFound": {
+    "description": "NotFoundException, e.g. a link to an id the API does not have."
+  },
+  "errorUnauthorized": "Your session has expired. Log in again.",
+  "@errorUnauthorized": {
+    "description": "UnauthorizedException. PokeAPI never returns it."
+  },
+  "errorServer": "The server has a problem. Try again later.",
+  "@errorServer": {
+    "description": "ServerException."
+  },
+  "errorUnexpected": "Something went wrong. Try again.",
+  "@errorUnexpected": {
+    "description": "Every failure without a message of its own."
   }
 }

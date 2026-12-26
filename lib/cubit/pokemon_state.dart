@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:mobile_app_starter/core/errors/app_exception.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
 
 /// State of the Pokédex list. See ARCHITECTURE.md, "State design".
@@ -56,10 +57,10 @@ final class PokemonLoadingMore extends PokemonState {
 }
 
 final class PokemonError extends PokemonState {
-  const PokemonError(this.message);
+  const PokemonError(this.error);
 
-  final String message;
+  final AppException error;
 
   @override
-  List<Object?> get props => <Object?>[message];
+  List<Object?> get props => <Object?>[error];
 }

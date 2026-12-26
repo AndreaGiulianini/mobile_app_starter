@@ -71,7 +71,7 @@ void main() {
     );
 
     blocTest<PokemonDetailCubit, PokemonDetailState>(
-      'surfaces the AppException message verbatim',
+      'a failure carries the exception of the repository',
       setUp: () {
         // thenThrow is safe now that nothing fetches from a constructor: the
         // sync throw lands inside load()'s own try.
@@ -85,15 +85,15 @@ void main() {
       expect: () => <Matcher>[
         isA<PokemonDetailLoading>(),
         isA<PokemonDetailFailure>().having(
-          (PokemonDetailFailure s) => s.message,
-          'message',
-          'no such pokemon',
+          (PokemonDetailFailure s) => s.error,
+          'error',
+          const NotFoundException('no such pokemon'),
         ),
       ],
     );
 
     blocTest<PokemonDetailCubit, PokemonDetailState>(
-      'leaves the message null on an unexpected error, for the UI to localize',
+      'an unexpected error is wrapped, with its cause',
       setUp: () {
         when(
           () =>
@@ -105,9 +105,13 @@ void main() {
       expect: () => <Matcher>[
         isA<PokemonDetailLoading>(),
         isA<PokemonDetailFailure>().having(
-          (PokemonDetailFailure s) => s.message,
-          'message',
-          isNull,
+          (PokemonDetailFailure s) => s.error,
+          'error',
+          isA<UnknownException>().having(
+            (UnknownException e) => e.cause,
+            'cause',
+            isA<Exception>(),
+          ),
         ),
       ],
     );

@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/core/constants/artwork.dart';
+import 'package:mobile_app_starter/core/errors/app_exception.dart';
+import 'package:mobile_app_starter/core/errors/app_exception_l10n.dart';
 import 'package:mobile_app_starter/core/extensions/string_extensions.dart';
 import 'package:mobile_app_starter/cubit/pokemon_detail_cubit.dart';
 import 'package:mobile_app_starter/cubit/pokemon_detail_state.dart';
@@ -65,10 +67,10 @@ class _PokemonDetailViewState extends State<_PokemonDetailView> {
             appBar: AppBar(),
             body: const AppLoadingView(),
           ),
-          PokemonDetailFailure(:final String? message) => Scaffold(
+          PokemonDetailFailure(:final AppException error) => Scaffold(
             appBar: AppBar(),
             body: AppErrorView.withRetry(
-              message: message ?? l10n.detailLoadFailed,
+              message: error.localizedMessage(l10n),
               retryLabel: l10n.pokedexRetry,
               onRetry: () => context.read<PokemonDetailCubit>().load(),
             ),

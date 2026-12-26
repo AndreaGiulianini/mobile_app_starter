@@ -89,13 +89,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     } on RequestCancelledException {
       // Superseded by a newer query or a clear; the newer handler owns the
       // state now.
-    } on AppException catch (e, stackTrace) {
-      addError(e, stackTrace);
-      emit(SearchFailure(e.message));
     } catch (e, stackTrace) {
       addError(e, stackTrace);
-      // No message: the widget layer localizes the generic fallback.
-      emit(const SearchFailure());
+      emit(SearchFailure(AppException.from(e, stackTrace)));
     }
   }
 

@@ -63,6 +63,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String pokemonType(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'normal': 'Normal',
+      'fire': 'Fire',
+      'water': 'Water',
+      'electric': 'Electric',
+      'grass': 'Grass',
+      'ice': 'Ice',
+      'fighting': 'Fighting',
+      'poison': 'Poison',
+      'ground': 'Ground',
+      'flying': 'Flying',
+      'psychic': 'Psychic',
+      'bug': 'Bug',
+      'rock': 'Rock',
+      'ghost': 'Ghost',
+      'dragon': 'Dragon',
+      'dark': 'Dark',
+      'steel': 'Steel',
+      'fairy': 'Fairy',
+      'stellar': 'Stellar',
+      'other': '$type',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get searchHint => 'Search Pokémon';
 
   @override
@@ -85,9 +112,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchFailed => 'Search failed. Please try again.';
-
-  @override
   String get favoriteAdd => 'Add to favourites';
 
   @override
@@ -101,9 +125,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailTypes => 'Types';
-
-  @override
-  String get detailLoadFailed => 'Could not load this Pokémon.';
 
   @override
   String get detailStats => 'Base stats';
@@ -152,4 +173,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return '$kilogramsString kg';
   }
+
+  @override
+  String get errorNetwork => 'Can\'t reach the server. Check your connection.';
+
+  @override
+  String get errorTimeout =>
+      'The server is taking too long to answer. Try again.';
+
+  @override
+  String get errorNotFound => 'This Pokémon doesn\'t exist.';
+
+  @override
+  String get errorUnauthorized => 'Your session has expired. Log in again.';
+
+  @override
+  String get errorServer => 'The server has a problem. Try again later.';
+
+  @override
+  String get errorUnexpected => 'Something went wrong. Try again.';
 }

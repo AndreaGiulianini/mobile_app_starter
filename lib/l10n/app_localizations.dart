@@ -155,6 +155,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No types} =1{1 type} other{{count} types}}'**
   String pokemonTypeCount(int count);
 
+  /// Name of a Pokémon type, as in the games. The key is the API name; an unknown one is shown as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, normal{Normal} fire{Fire} water{Water} electric{Electric} grass{Grass} ice{Ice} fighting{Fighting} poison{Poison} ground{Ground} flying{Flying} psychic{Psychic} bug{Bug} rock{Rock} ghost{Ghost} dragon{Dragon} dark{Dark} steel{Steel} fairy{Fairy} stellar{Stellar} other{{type}}}'**
+  String pokemonType(String type);
+
   /// Placeholder inside the search field in the Pokedex app bar.
   ///
   /// In en, this message translates to:
@@ -178,12 +184,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 result} other{{count} results}}'**
   String searchResultCount(int count);
-
-  /// Shown when the search request errors out.
-  ///
-  /// In en, this message translates to:
-  /// **'Search failed. Please try again.'**
-  String get searchFailed;
 
   /// Accessibility label for the favourite toggle when not yet favourited.
   ///
@@ -214,12 +214,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Types'**
   String get detailTypes;
-
-  /// Shown when the detail request fails.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load this Pokémon.'**
-  String get detailLoadFailed;
 
   /// Section heading above the base-stat bars.
   ///
@@ -292,6 +286,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kilograms} kg'**
   String valueKilograms(double kilograms);
+
+  /// NetworkException: no connection, or a certificate problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check your connection.'**
+  String get errorNetwork;
+
+  /// RequestTimeoutException.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is taking too long to answer. Try again.'**
+  String get errorTimeout;
+
+  /// NotFoundException, e.g. a link to an id the API does not have.
+  ///
+  /// In en, this message translates to:
+  /// **'This Pokémon doesn\'t exist.'**
+  String get errorNotFound;
+
+  /// UnauthorizedException. PokeAPI never returns it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Log in again.'**
+  String get errorUnauthorized;
+
+  /// ServerException.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has a problem. Try again later.'**
+  String get errorServer;
+
+  /// Every failure without a message of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get errorUnexpected;
 }
 
 class _AppLocalizationsDelegate

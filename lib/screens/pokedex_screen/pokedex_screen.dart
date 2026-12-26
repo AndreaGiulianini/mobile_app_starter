@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/bloc/search/search_bloc.dart';
 import 'package:mobile_app_starter/bloc/search/search_state.dart';
+import 'package:mobile_app_starter/core/errors/app_exception.dart';
+import 'package:mobile_app_starter/core/errors/app_exception_l10n.dart';
 import 'package:mobile_app_starter/cubit/pokemon_cubit.dart';
 import 'package:mobile_app_starter/cubit/pokemon_state.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
@@ -84,7 +86,7 @@ class _PokedexScreenState extends State<PokedexScreen> {
         if (state is SearchFailure) {
           _showSnackBar(
             context,
-            state.message ?? AppLocalizations.of(context).searchFailed,
+            state.error.localizedMessage(AppLocalizations.of(context)),
           );
         }
       },
@@ -145,8 +147,8 @@ class _PokedexBody extends StatelessWidget {
         return switch (state) {
           PokemonInitial() ||
           PokemonLoading() => AppLoadingView(message: l10n.pokedexLoading),
-          PokemonError(:final String message) => AppErrorView.withRetry(
-            message: message,
+          PokemonError(:final AppException error) => AppErrorView.withRetry(
+            message: error.localizedMessage(l10n),
             retryLabel: l10n.pokedexRetry,
             onRetry: () => context.read<PokemonCubit>().retry(),
           ),

@@ -63,6 +63,33 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String pokemonType(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'normal': 'Normale',
+      'fire': 'Fuoco',
+      'water': 'Acqua',
+      'electric': 'Elettro',
+      'grass': 'Erba',
+      'ice': 'Ghiaccio',
+      'fighting': 'Lotta',
+      'poison': 'Veleno',
+      'ground': 'Terra',
+      'flying': 'Volante',
+      'psychic': 'Psico',
+      'bug': 'Coleottero',
+      'rock': 'Roccia',
+      'ghost': 'Spettro',
+      'dragon': 'Drago',
+      'dark': 'Buio',
+      'steel': 'Acciaio',
+      'fairy': 'Folletto',
+      'stellar': 'Astrale',
+      'other': '$type',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get searchHint => 'Cerca Pokémon';
 
   @override
@@ -85,9 +112,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get searchFailed => 'Ricerca non riuscita. Riprova.';
-
-  @override
   String get favoriteAdd => 'Aggiungi ai preferiti';
 
   @override
@@ -101,9 +125,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get detailTypes => 'Tipi';
-
-  @override
-  String get detailLoadFailed => 'Impossibile caricare questo Pokémon.';
 
   @override
   String get detailStats => 'Statistiche base';
@@ -152,4 +173,23 @@ class AppLocalizationsIt extends AppLocalizations {
 
     return '$kilogramsString kg';
   }
+
+  @override
+  String get errorNetwork =>
+      'Impossibile raggiungere il server. Controlla la connessione.';
+
+  @override
+  String get errorTimeout => 'Il server ci mette troppo a rispondere. Riprova.';
+
+  @override
+  String get errorNotFound => 'Questo Pokémon non esiste.';
+
+  @override
+  String get errorUnauthorized => 'Sessione scaduta. Accedi di nuovo.';
+
+  @override
+  String get errorServer => 'Il server ha un problema. Riprova più tardi.';
+
+  @override
+  String get errorUnexpected => 'Qualcosa è andato storto. Riprova.';
 }

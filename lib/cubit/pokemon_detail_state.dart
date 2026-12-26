@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:mobile_app_starter/core/errors/app_exception.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
 
 /// State of the detail route. In its own file like every other state
@@ -24,12 +25,10 @@ final class PokemonDetailLoaded extends PokemonDetailState {
 }
 
 final class PokemonDetailFailure extends PokemonDetailState {
-  const PokemonDetailFailure([this.message]);
+  const PokemonDetailFailure(this.error);
 
-  /// Null when there is no server-provided text; the UI falls back to the
-  /// localized `detailLoadFailed` string.
-  final String? message;
+  final AppException error;
 
   @override
-  List<Object?> get props => <Object?>[message];
+  List<Object?> get props => <Object?>[error];
 }

@@ -2,16 +2,29 @@ import 'package:equatable/equatable.dart';
 
 /// Base class for the app's own exceptions.
 ///
-/// [message] is deliberately not localized — see ARCHITECTURE.md, "Errors".
+/// [message] is for logs and never reaches the screen: the widgets show
+/// `localizedMessage`, chosen by type. Sealed, so a new subclass does not
+/// compile until it has one. See ARCHITECTURE.md, "Errors".
 /// [cause] and [stackTrace] carry the originating error (usually the
 /// DioException) so a crash reporter still sees the request context; they are
-/// excluded from equality, which compares what the user-facing layers use.
+/// excluded from equality.
 ///
 /// Everything except [message] is a **named** parameter on every subclass:
 /// positional `cause`/`statusCode` used to occupy different slots in different
 /// subclasses, so two constructions four lines apart meant different things.
-abstract class AppException extends Equatable implements Exception {
+sealed class AppException extends Equatable implements Exception {
   const AppException(this.message, {this.cause, this.stackTrace});
+
+  /// [error] itself when it is already one of ours, wrapped otherwise, so a
+  /// failure state always has an [AppException] to carry.
+  factory AppException.from(Object error, StackTrace stackTrace) =>
+      error is AppException
+      ? error
+      : UnknownException(
+          error.toString(),
+          cause: error,
+          stackTrace: stackTrace,
+        );
 
   final String message;
   final Object? cause;
@@ -26,14 +39,17 @@ abstract class AppException extends Equatable implements Exception {
   List<Object?> get props => <Object?>[message, statusCode];
 
   @override
+  // The subclass name is what makes the log line useful. The lint allows it in
+  // an abstract class, but does not see that a sealed one is abstract too.
+  // ignore: no_runtimetype_tostring
   String toString() => '$runtimeType(${statusCode ?? '-'}): $message';
 }
 
-class NetworkException extends AppException {
+final class NetworkException extends AppException {
   const NetworkException(super.message, {super.cause, super.stackTrace});
 }
 
-class ServerException extends AppException {
+final class ServerException extends AppException {
   const ServerException(
     super.message, {
     this.statusCode,
@@ -47,35 +63,35 @@ class ServerException extends AppException {
 
 /// Not `TimeoutException`: that name would shadow `dart:async`'s, making
 /// `on TimeoutException` catch the wrong type wherever both are imported.
-class RequestTimeoutException extends AppException {
+final class RequestTimeoutException extends AppException {
   const RequestTimeoutException(super.message, {super.cause, super.stackTrace});
 }
 
 // The next three are each tied to one status code, stated as an override
 // rather than threaded through the constructor: an UnauthorizedException
 // *is* a 401, it does not merely happen to carry one.
-class UnauthorizedException extends AppException {
+final class UnauthorizedException extends AppException {
   const UnauthorizedException(super.message, {super.cause, super.stackTrace});
 
   @override
   int? get statusCode => 401;
 }
 
-class NotFoundException extends AppException {
+final class NotFoundException extends AppException {
   const NotFoundException(super.message, {super.cause, super.stackTrace});
 
   @override
   int? get statusCode => 404;
 }
 
-class BadRequestException extends AppException {
+final class BadRequestException extends AppException {
   const BadRequestException(super.message, {super.cause, super.stackTrace});
 
   @override
   int? get statusCode => 400;
 }
 
-class UnknownException extends AppException {
+final class UnknownException extends AppException {
   const UnknownException(super.message, {super.cause, super.stackTrace});
 }
 
@@ -84,12 +100,12 @@ class UnknownException extends AppException {
 ///
 /// Carries no cause: there is no failure to report, so the message has a
 /// default and nothing else to pass.
-class RequestCancelledException extends AppException {
+final class RequestCancelledException extends AppException {
   const RequestCancelledException([super.message = 'Request was cancelled']);
 }
 
 /// The response arrived but did not have the shape the parser expects —
 /// a proxy error page, an empty body, a content-type mismatch.
-class ParsingException extends AppException {
+final class ParsingException extends AppException {
   const ParsingException([super.message = 'Malformed response payload']);
 }

@@ -59,13 +59,16 @@ void main() {
       WidgetTester tester,
     ) async {
       final MockPokemonCubit cubit = buildMockPokemonCubit(
-        state: const PokemonError('No internet connection.'),
+        state: const PokemonError(NetworkException('offline')),
       );
 
       await tester.pumpApp(const PokedexScreen(), pokemonCubit: cubit);
       await tester.pumpAndSettle();
 
-      expect(find.text('No internet connection.'), findsOneWidget);
+      expect(
+        find.text("Can't reach the server. Check your connection."),
+        findsOneWidget,
+      );
 
       await tester.tap(find.widgetWithText(ElevatedButton, 'Retry'));
       await tester.pump();
@@ -283,7 +286,7 @@ void main() {
       whenListen(
         search,
         Stream<SearchState>.fromIterable(const <SearchState>[
-          SearchFailure('offline'),
+          SearchFailure(NetworkException('offline')),
         ]),
         initialState: const SearchIdle(),
       );
@@ -292,8 +295,13 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('offline'), findsOneWidget);
+      expect(
+        find.widgetWithText(
+          SnackBar,
+          "Can't reach the server. Check your connection.",
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

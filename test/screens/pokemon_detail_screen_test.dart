@@ -45,7 +45,7 @@ void main() {
       expect(find.text('Weight'), findsOneWidget);
     });
 
-    testWidgets('surfaces the AppException message with a Retry button', (
+    testWidgets('explains the failure, with a Retry button', (
       WidgetTester tester,
     ) async {
       when(
@@ -58,11 +58,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('no such pokemon'), findsOneWidget);
+      expect(find.text("This Pokémon doesn't exist."), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, 'Retry'), findsOneWidget);
     });
 
-    testWidgets('localizes the fallback for unexpected errors', (
+    testWidgets('explains an unexpected error too', (
       WidgetTester tester,
     ) async {
       when(
@@ -75,9 +75,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // The English detailLoadFailed ARB value: the state carries null and
-      // the widget layer localizes.
-      expect(find.text('Could not load this Pokémon.'), findsOneWidget);
+      expect(find.text('Something went wrong. Try again.'), findsOneWidget);
     });
 
     testWidgets('Retry reloads after a failure', (WidgetTester tester) async {
@@ -95,7 +93,10 @@ void main() {
         repository: repository,
       );
       await tester.pumpAndSettle();
-      expect(find.text('offline'), findsOneWidget);
+      expect(
+        find.text("Can't reach the server. Check your connection."),
+        findsOneWidget,
+      );
 
       await tester.tap(find.widgetWithText(ElevatedButton, 'Retry'));
       await tester.pumpAndSettle();

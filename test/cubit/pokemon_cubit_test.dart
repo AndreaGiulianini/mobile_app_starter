@@ -64,7 +64,7 @@ void main() {
     );
 
     blocTest<PokemonCubit, PokemonState>(
-      'loadPokemon surfaces the AppException message verbatim',
+      'a failed loadPokemon carries the exception of the repository',
       setUp: () {
         when(
           () => repository.getPage(
@@ -78,15 +78,15 @@ void main() {
       expect: () => <Matcher>[
         isA<PokemonLoading>(),
         isA<PokemonError>().having(
-          (PokemonError s) => s.message,
-          'message',
-          'No internet connection.',
+          (PokemonError s) => s.error,
+          'error',
+          const NetworkException('No internet connection.'),
         ),
       ],
     );
 
     blocTest<PokemonCubit, PokemonState>(
-      'loadPokemon falls back to a generic message on an unexpected error',
+      'loadPokemon wraps an unexpected error',
       setUp: () {
         when(
           () => repository.getPage(
@@ -100,9 +100,9 @@ void main() {
       expect: () => <Matcher>[
         isA<PokemonLoading>(),
         isA<PokemonError>().having(
-          (PokemonError s) => s.message,
-          'message',
-          'An unexpected error occurred. Please try again.',
+          (PokemonError s) => s.error,
+          'error',
+          isA<UnknownException>(),
         ),
       ],
     );
