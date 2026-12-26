@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-/// Swaps out Dio's transport, leaving interceptors and error mapping intact so
-/// `_handleDioException` is exercised for real.
+/// Swaps out Dio's transport and leaves the rest in place, so parsing and error
+/// mapping are exercised for real.
 class FakeHttpClientAdapter implements HttpClientAdapter {
   FakeHttpClientAdapter(this.responder);
 

@@ -22,7 +22,10 @@ class CurlLogger extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    _renderCurlRepresentation(err.requestOptions);
+    // Not when the app itself cancelled the request: nothing went wrong.
+    if (!CancelToken.isCancel(err)) {
+      _renderCurlRepresentation(err.requestOptions, error: err);
+    }
 
     return handler.next(err); //continue
   }
@@ -39,9 +42,12 @@ class CurlLogger extends Interceptor {
     return handler.next(response);
   }
 
-  void _renderCurlRepresentation(RequestOptions requestOptions) {
+  void _renderCurlRepresentation(
+    RequestOptions requestOptions, {
+    DioException? error,
+  }) {
     try {
-      log(_cURLRepresentation(requestOptions));
+      log(_cURLRepresentation(requestOptions), error: error);
     } catch (err) {
       log('unable to create a CURL representation of the requestOptions');
     }

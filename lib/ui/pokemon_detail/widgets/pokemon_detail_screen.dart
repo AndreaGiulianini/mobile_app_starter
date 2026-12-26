@@ -92,17 +92,14 @@ class _LoadedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String imageUrl =
-        pokemon.sprites?.other?.officialArtwork?.frontDefault ??
-        pokemon.sprites?.frontDefault ??
-        '';
+    final String? imageUrl = pokemon.imageUrl;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(pokemon.name.capitalized),
         actions: <Widget>[
           FavoriteButton(
-            pokemonId: pokemon.pokemonId,
+            pokemonId: pokemon.id,
             // On the light-mode primary-coloured bar the default red heart
             // would vanish; follow the bar's own foreground instead.
             activeColor: Theme.of(context).appBarTheme.foregroundColor,
@@ -114,13 +111,13 @@ class _LoadedView extends StatelessWidget {
         children: <Widget>[
           // Same tag as the list card, so the artwork flies between routes.
           Hero(
-            tag: 'pokemon-image-${pokemon.pokemonId}',
+            tag: 'pokemon-image-${pokemon.id}',
             child: Semantics(
               image: true,
               label: pokemon.name.capitalized,
               child: SizedBox(
                 height: 220,
-                child: imageUrl.isEmpty
+                child: imageUrl == null
                     ? const Icon(Icons.catching_pokemon, size: 120)
                     : CachedNetworkImage(
                         imageUrl: imageUrl,
@@ -145,23 +142,21 @@ class _LoadedView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l10n.pokemonNumber(pokemon.pokemonId.toString().padLeft(3, '0')),
+            l10n.pokemonNumber(pokemon.id.toString().padLeft(3, '0')),
             style: Theme.of(context).textTheme.titleMedium,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
-          if (pokemon.types != null && pokemon.types!.isNotEmpty) ...<Widget>[
+          if (pokemon.types.isNotEmpty) ...<Widget>[
             SectionTitle(l10n.detailTypes),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: pokemon.types!
-                  .map(
-                    (PokemonType type) =>
-                        PokemonTypeChip.large(type: type.type.name),
-                  )
-                  .toList(),
+              children: <Widget>[
+                for (final String type in pokemon.types)
+                  PokemonTypeChip.large(type: type),
+              ],
             ),
             const SizedBox(height: 24),
           ],
@@ -181,36 +176,30 @@ class _LoadedView extends StatelessWidget {
               value: '${pokemon.baseExperience}',
             ),
 
-          if (pokemon.abilities != null &&
-              pokemon.abilities!.isNotEmpty) ...<Widget>[
+          if (pokemon.abilities.isNotEmpty) ...<Widget>[
             const SizedBox(height: 24),
             SectionTitle(l10n.detailAbilities),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: pokemon.abilities!
-                  .map(
-                    (PokemonAbility a) => AbilityChip(
-                      name: a.ability.name,
-                      isHidden: a.isHidden,
-                      hiddenLabel: l10n.detailAbilityHidden,
-                    ),
-                  )
-                  .toList(),
+              children: <Widget>[
+                for (final PokemonAbility ability in pokemon.abilities)
+                  AbilityChip(
+                    name: ability.name,
+                    isHidden: ability.isHidden,
+                    hiddenLabel: l10n.detailAbilityHidden,
+                  ),
+              ],
             ),
           ],
 
-          if (pokemon.stats != null && pokemon.stats!.isNotEmpty) ...<Widget>[
+          if (pokemon.stats.isNotEmpty) ...<Widget>[
             const SizedBox(height: 24),
             SectionTitle(l10n.detailStats),
             const SizedBox(height: 8),
-            ...pokemon.stats!.map(
-              (PokemonStat s) => StatBar(
-                label: _statLabel(s.stat.name, l10n),
-                value: s.baseStat,
-              ),
-            ),
+            for (final PokemonStat stat in pokemon.stats)
+              StatBar(label: _statLabel(stat.name, l10n), value: stat.value),
           ],
           const SizedBox(height: 24),
         ],

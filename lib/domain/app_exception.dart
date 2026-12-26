@@ -107,5 +107,6 @@ final class RequestCancelledException extends AppException {
 /// The response arrived but did not have the shape the parser expects —
 /// a proxy error page, an empty body, a content-type mismatch.
 final class ParsingException extends AppException {
-  const ParsingException([super.message = 'Malformed response payload']);
+  const ParsingException({super.cause, super.stackTrace})
+    : super('Malformed response payload');
 }

@@ -37,7 +37,7 @@ void main() {
       expect(find.byType(PokemonCard), findsNWidgets(2));
       // Capitalised by StringCasing.capitalized.
       expect(find.text('Bulbasaur'), findsOneWidget);
-      // Fixtures have sprites: null, so the placeholder icon renders and no
+      // Fixtures have no image, so the placeholder icon renders and no
       // image request is made.
       expect(find.byIcon(Icons.catching_pokemon), findsNWidgets(2));
     });

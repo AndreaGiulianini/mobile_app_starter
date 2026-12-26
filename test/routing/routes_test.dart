@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/data/repositories/pokemon_repository.dart';
-import 'package:mobile_app_starter/data/services/client.dart';
+import 'package:mobile_app_starter/data/services/pokemon_api.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
 import 'package:mobile_app_starter/routing/routes.dart';
 import 'package:mobile_app_starter/ui/favorites/bloc/favorites_bloc.dart';
@@ -75,8 +75,8 @@ void main() {
       // A Hero only takes off when both routes have it on the first frame, and
       // the detail screen used to start on a spinner.
       final PokemonRepository repository = PokemonRepository(
-        ClientAPI(
-          dio: Dio(BaseOptions(baseUrl: 'https://api.test'))
+        PokemonApi(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
             ..httpClientAdapter = FakeHttpClientAdapter(
               (RequestOptions options) async => jsonBody(
                 options.uri.path == '/pokemon'

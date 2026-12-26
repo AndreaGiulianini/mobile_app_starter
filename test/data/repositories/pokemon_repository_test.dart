@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_app_starter/data/models/pokemon_dto.dart';
 import 'package:mobile_app_starter/data/repositories/pokemon_repository.dart';
-import 'package:mobile_app_starter/data/services/client.dart';
+import 'package:mobile_app_starter/data/services/pokemon_api.dart';
 import 'package:mobile_app_starter/domain/app_exception.dart';
 import 'package:mobile_app_starter/domain/models/pokemon.dart';
 import 'package:mobile_app_starter/domain/models/pokemon_page.dart';
@@ -12,79 +13,59 @@ import 'package:mocktail/mocktail.dart';
 import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/fixtures.dart';
 
-class MockClientAPI extends Mock implements ClientAPI;
+class MockPokemonApi extends Mock implements PokemonApi;
 
 void main() {
-  late MockClientAPI client;
+  late MockPokemonApi api;
   late PokemonRepository repository;
 
-  setUpAll(() {
-    registerFallbackValue(Request(url: '', method: HttpMethod.get));
-  });
-
   setUp(() {
-    client = MockClientAPI();
-    repository = PokemonRepository(client);
+    api = MockPokemonApi();
+    repository = PokemonRepository(api);
   });
 
-  /// Stubs [ClientAPI.request], not the extension methods on top of it — those
-  /// are dispatched statically and mocktail cannot intercept them. See
-  /// ARCHITECTURE.md, "Two mocking seams".
-  void stubTransport({
+  Future<PokemonListDto> listRequest() => api.getList(
+    limit: any(named: 'limit'),
+    offset: any(named: 'offset'),
+  );
+
+  Future<PokemonDto> detailRequest() =>
+      api.getById(any(), cancelToken: any(named: 'cancelToken'));
+
+  /// The list has [names], numbered from 1, and every detail is named
+  /// `detail-<id>`, so a test can tell the two apart.
+  void stubApi({
     required List<String> names,
     Set<int> failingDetailIds = const <int>{},
-    AppException? detailFailure,
+    AppException detailFailure = const ServerException('boom', statusCode: 500),
   }) {
-    when(() => client.request(request: any(named: 'request'))).thenAnswer((
-      Invocation invocation,
-    ) async {
-      final Request req = invocation.namedArguments[#request]! as Request;
-      final RequestOptions options = RequestOptions(path: req.url);
-
-      // The list endpoint is '/pokemon' with queryParameters; details are
-      // '/pokemon/<id>'.
-      if (req.url == '/pokemon') {
-        return Response<dynamic>(
-          requestOptions: options,
-          data: <String, dynamic>{
-            'count': names.length,
-            'results': <Map<String, dynamic>>[
-              for (int i = 0; i < names.length; i++)
-                <String, dynamic>{
-                  'name': names[i],
-                  'url': 'https://pokeapi.co/api/v2/pokemon/${i + 1}/',
-                },
-            ],
-          },
-        );
-      }
-
-      final int id = idFromPath(req.url);
+    when(
+      () => api.getList(
+        limit: any(named: 'limit'),
+        offset: any(named: 'offset'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async => PokemonListDto(
+        count: names.length,
+        results: <PokemonListItemDto>[
+          for (final (int i, String name) in names.indexed)
+            PokemonListItemDto(id: i + 1, name: name),
+        ],
+      ),
+    );
+    when(detailRequest).thenAnswer((Invocation invocation) async {
+      final int id = invocation.positionalArguments.first as int;
       if (failingDetailIds.contains(id)) {
-        // An AppException, as the real ClientAPI guarantees: the repository
-        // deliberately does not swallow anything broader.
-        throw detailFailure ??
-            ServerException('detail $id unavailable', statusCode: 500);
+        throw detailFailure;
       }
-      return Response<dynamic>(
-        requestOptions: options,
-        data: <String, dynamic>{...pokemonDetailJson(id), 'name': 'detail-$id'},
-      );
+      return PokemonDto(id: id, name: 'detail-$id');
     });
   }
 
-  int listCalls() => verify(
-    () => client.request(
-      request: any(
-        named: 'request',
-        that: predicate<Request>((Request r) => r.url == '/pokemon'),
-      ),
-    ),
-  ).callCount;
-
   group('getPage', () {
     test('hydrates every entry with its detail payload', () async {
-      stubTransport(names: <String>['a', 'b', 'c']);
+      stubApi(names: <String>['a', 'b', 'c']);
 
       final PokemonPage page = await repository.getPage();
 
@@ -98,7 +79,7 @@ void main() {
     });
 
     test('degrades one failed detail request instead of failing the page', () async {
-      stubTransport(names: <String>['a', 'b'], failingDetailIds: <int>{2});
+      stubApi(names: <String>['a', 'b'], failingDetailIds: <int>{2});
 
       final PokemonPage page = await repository.getPage();
 
@@ -116,7 +97,7 @@ void main() {
       test('fails the page on a ${failure.runtimeType}', () async {
         // Degrading here filled the grid with name-only cards and no error, so
         // the user had nothing to retry.
-        stubTransport(
+        stubApi(
           names: <String>['a', 'b'],
           failingDetailIds: <int>{2},
           detailFailure: failure,
@@ -129,18 +110,18 @@ void main() {
 
   group('getByIds', () {
     test('sorts by number and asks only for what is missing', () async {
-      stubTransport(names: <String>['a', 'b', 'c']);
+      stubApi(names: <String>['a', 'b', 'c']);
       await repository.getById(3);
 
       final List<Pokemon> favorites = await repository.getByIds(<int>{3, 1});
 
-      expect(favorites.map((Pokemon p) => p.pokemonId), <int>[1, 3]);
-      verify(() => client.request(request: any(named: 'request'))).called(2);
+      expect(favorites.map((Pokemon p) => p.id), <int>[1, 3]);
+      verify(detailRequest).called(2);
     });
 
     test('fails when one of them cannot be fetched', () async {
       // An id alone has no name to show, so there is nothing to degrade to.
-      stubTransport(names: <String>['a', 'b'], failingDetailIds: <int>{2});
+      stubApi(names: <String>['a', 'b'], failingDetailIds: <int>{2});
 
       await expectLater(
         repository.getByIds(<int>{1, 2}),
@@ -151,14 +132,14 @@ void main() {
 
   group('searchByName', () {
     test('returns nothing for a blank query, without any request', () async {
-      stubTransport(names: <String>['pikachu']);
+      stubApi(names: <String>['pikachu']);
 
       expect(await repository.searchByName('   '), isEmpty);
-      verifyNever(() => client.request(request: any(named: 'request')));
+      verifyNever(listRequest);
     });
 
     test('matches on a substring, case-insensitively', () async {
-      stubTransport(names: <String>['bulbasaur', 'pikachu', 'raichu']);
+      stubApi(names: <String>['bulbasaur', 'pikachu', 'raichu']);
 
       final List<Pokemon> results = await repository.searchByName('CHU');
 
@@ -167,7 +148,7 @@ void main() {
     });
 
     test('fetches the name index once and reuses it', () async {
-      stubTransport(names: <String>['pikachu', 'raichu']);
+      stubApi(names: <String>['pikachu', 'raichu']);
 
       await repository.searchByName('chu');
       await repository.searchByName('pika');
@@ -175,7 +156,7 @@ void main() {
 
       // The real index is ~1350 entries and ~90 KB. Refetching it on every
       // keystroke is exactly what this cache exists to prevent.
-      expect(listCalls(), 1);
+      verify(listRequest).called(1);
     });
 
     test('a superseded search leaves the index to the next one', () async {
@@ -193,9 +174,7 @@ void main() {
           await indexArrives.future;
           return jsonBody(pokemonListJson(count: 3));
         });
-      final PokemonRepository repository = PokemonRepository(
-        ClientAPI(dio: dio),
-      );
+      final PokemonRepository repository = PokemonRepository(PokemonApi(dio));
 
       final CancelToken superseded = CancelToken();
       final Future<void> first = expectLater(
@@ -214,7 +193,7 @@ void main() {
     });
 
     test('caps how many matches get hydrated', () async {
-      stubTransport(names: List<String>.generate(50, (int i) => 'pokemon-$i'));
+      stubApi(names: List<String>.generate(50, (int i) => 'pokemon-$i'));
 
       final List<Pokemon> results = await repository.searchByName(
         'pokemon',

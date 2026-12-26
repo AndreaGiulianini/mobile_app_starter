@@ -77,8 +77,7 @@ class _FavoritesViewState extends State<_FavoritesView> {
                       : PokemonGrid(
                           pokemonList: pokemonList,
                           onPokemonTap: (Pokemon pokemon) =>
-                              FavoriteDetailPage(id: pokemon.pokemonId)
-                                  .go(context),
+                              FavoriteDetailPage(id: pokemon.id).go(context),
                         ),
               },
         ),

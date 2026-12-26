@@ -5,7 +5,7 @@ import 'package:mobile_app_starter/utils/curl_logger.dart';
 
 /// The one [Dio] of the app, fully configured.
 ///
-/// Configured where it is created: `ClientAPI` must not mutate a dependency it
+/// Configured where it is created: a service must not mutate a dependency it
 /// was handed, and the timeouts and base URL belong to the instance itself.
 Dio createDio() {
   final Dio dio = Dio(

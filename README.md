@@ -21,8 +21,9 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
   whole grid
 - **Detail Screen**: typed route with a path parameter, Hero transition, and a
   route-scoped Cubit
-- **Repository Layer**: `RepositoryProvider` between the blocs and the HTTP
-  client, with a cached name index behind search
+- **Repository Layer**: `RepositoryProvider` between the blocs and the API,
+  with a cached name index behind search and models of its own, so the shape of the
+  JSON stays out of the app
 - **Dependency Injection**: constructors, with the graph composed in `main()`; no
   service locator
 - **Type-safe Routing**: go_router with code generation
@@ -38,7 +39,7 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
 - **Code Generation**: build_runner for routes and JSON serialization
 - **Performance Optimized**: Widget keys, const constructors, and efficient rebuilds
 - **Design System**: `material_ui`, the standalone Material package split out of the SDK in Flutter 3.47
-- **Tested**: blocs, cubits, repository, HTTP client, router, UI, and the app as a whole
+- **Tested**: blocs, cubits, repository, API, router, UI, and the app as a whole
 - **CI**: GitHub Actions runs `dart format --set-exit-if-changed`, `flutter analyze` and `flutter test` on every push and PR
 
 ## 📁 Project Structure
@@ -50,13 +51,13 @@ lib/
 │   └── app_config.dart            # Environment configuration (.env support)
 │
 ├── data/                           # Where the data comes from, by type
-│   ├── models/                    # Shape of the API responses (JSON)
+│   ├── models/                    # The API responses (JSON) and `toDomain()`
 │   ├── repositories/
 │   │   └── pokemon_repository.dart # Caching and hydration, used by the blocs
 │   └── services/
-│       ├── client.dart            # Base HTTP client (Dio), error mapping
+│       ├── pokemon_api.dart       # The endpoints, one method each
 │       ├── dio_factory.dart       # Base URL, timeouts, debug logging
-│       ├── pokemon_api.dart       # Pokemon API endpoints
+│       ├── app_exception_mapper.dart # Dio and parsing errors → AppException
 │       └── app_storage.dart       # HydratedBloc storage, survives corruption
 │
 ├── domain/                         # What both the data and the UI layer know
@@ -107,7 +108,7 @@ route in `routing/routes.dart`.
 The short version:
 
 ```
-Widget  ──dispatch──▶  Bloc / Cubit  ──▶  Repository  ──▶  ClientAPI  ──▶  PokeAPI
+Widget  ──dispatch──▶  Bloc / Cubit  ──▶  Repository  ──▶  PokemonApi  ──▶  PokeAPI
    ▲                        │
    └────── State ───────────┘
 ```
@@ -225,13 +226,11 @@ flutter analyze
 ```bash
 flutter test
 ```
-Uses `bloc_test` and `mocktail` (no code generation). Two seams: blocs and
-cubits mock `PokemonRepository`, because that is their layer boundary,
-while repository tests stub `ClientAPI.request` — `getListPokemon` and
-`getPokemonById` are extension methods, statically dispatched, so mocktail
-cannot intercept them at all. Client tests swap Dio's `HttpClientAdapter` to
-exercise the real error mapping. Widget fixtures use `sprites: null` so no
-image loading occurs.
+Uses `bloc_test` and `mocktail` (no code generation). Each layer mocks the one
+below: blocs and widgets mock `PokemonRepository`, the repository mocks
+`PokemonApi`, and the tests of `PokemonApi` swap Dio's `HttpClientAdapter`, so
+parsing and error mapping run for real. Widget fixtures have no `imageUrl`, so no
+image is loaded.
 
 ### Dependency Management
 

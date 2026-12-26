@@ -80,7 +80,7 @@ class PokemonGrid extends StatelessWidget {
               itemBuilder: (BuildContext context, int index) {
                 final Pokemon pokemon = pokemonList[index];
                 return PokemonCard(
-                  key: ValueKey<int>(pokemon.pokemonId),
+                  key: ValueKey<int>(pokemon.id),
                   pokemon: pokemon,
                   onTap: () => onPokemonTap(pokemon),
                 );

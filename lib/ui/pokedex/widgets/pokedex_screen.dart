@@ -122,7 +122,7 @@ class _PokedexScreenState extends State<PokedexScreen> {
 }
 
 void _openDetail(BuildContext context, Pokemon pokemon) =>
-    PokemonDetailPage(id: pokemon.pokemonId).go(context);
+    PokemonDetailPage(id: pokemon.id).go(context);
 
 /// Replaces whatever is already showing, so two failures in a row do not
 /// queue up behind each other.

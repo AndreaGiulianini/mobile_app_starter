@@ -11,7 +11,7 @@ then the reason, then what breaks if you ignore it.
 ## Layers
 
 ```
-Widget  ──dispatch──▶  Bloc / Cubit  ──▶  Repository  ──▶  ClientAPI  ──▶  PokeAPI
+Widget  ──dispatch──▶  Bloc / Cubit  ──▶  Repository  ──▶  PokemonApi  ──▶  PokeAPI
    ▲                        │
    └────── State ───────────┘
 ```
@@ -22,8 +22,8 @@ Each layer only knows the one below it.
 |---|---|---|
 | Widgets | Blocs, states, l10n | Dio, URLs, JSON |
 | Blocs / Cubits | Repository, domain models | HTTP verbs, status codes, endpoints |
-| Repository | `ClientAPI`, domain models | Widgets, `BuildContext` |
-| `ClientAPI` | Dio | Blocs, widgets, `AppConfig` |
+| Repository | `PokemonApi`, API models, domain models | Widgets, `BuildContext`, Dio |
+| `PokemonApi` | Dio, API models | Blocs, widgets, `AppConfig` |
 
 The folders follow the same split, as in [Flutter's guide](https://docs.flutter.dev/app-architecture/case-study#package-structure):
 
@@ -67,13 +67,23 @@ here make that concrete:
   The repository re-exports `CancelToken` — the one re-export in the app, and
   it exists to enforce this table: blocs pass a token without importing dio.
 
+**Two sets of models.** `data/models/` has the responses as the API sends them,
+with its names and its nesting; `domain/models/` has a `Pokemon` as the app wants
+it: `imageUrl` instead of `sprites.other['official-artwork'].front_default`. The
+repository turns one into the other with `toDomain()`. When the API changes, that
+method changes and the widgets do not.
+
 **What breaks if you skip it.** Put an API call in a widget and it becomes
 untestable without a network stub, and unreusable from a second screen.
 
-Note what `ClientAPI` does *not* know: the base URL and the timeouts live in
+Note what `PokemonApi` does *not* know: the base URL and the timeouts live in
 the `BaseOptions` of the `Dio` it is handed (see [DI](#dependency-injection)),
-so it never reads `AppConfig`. A client that configures the connection it was
+so it never reads `AppConfig`. A service that configures the connection it was
 given would be configuring a dependency it does not own.
+
+**To call another API**, write a class like `PokemonApi`: it takes a `Dio`, has one
+method per endpoint, and wraps each in `withAppExceptions`. There is no HTTP client
+of our own in between, because `Dio` already is one.
 
 ---
 
@@ -90,7 +100,7 @@ PokemonCard.onTap
            └─▶ BlocProvider ── creates ──▶ PokemonDetailCubit
                 └─▶ load()                   ui/pokemon_detail/bloc/
                      └─▶ PokemonRepository.getById()   ← cache checked here
-                          └─▶ ClientAPI.request() ──▶ Dio ──▶ PokeAPI
+                          └─▶ PokemonApi.getById() ──▶ Dio ──▶ PokeAPI
                                         │
         BlocBuilder ◀── PokemonDetailLoaded ◀┘
 ```
@@ -100,7 +110,7 @@ puts an `InkWell` over the card's whole content and calls the `onTap` it was
 given. The screen decides where that goes, and for the Pokédex it is one line:
 
 ```dart
-PokemonDetailPage(id: pokemon.pokemonId).go(context);
+PokemonDetailPage(id: pokemon.id).go(context);
 ```
 
 No path string, no `Navigator.push`, no arguments map: the id is a constructor
@@ -146,14 +156,13 @@ Equatable dedupes it and no rebuild happens; on a retry from
 `PokemonDetailFailure` it is what swaps the error view back to the spinner.
 
 **6 · The repository answers.** `getById` checks `_detailCache` too. A miss falls
-through to the client and the result is cached on the way back.
+through to the API; the response becomes a `Pokemon`, cached on the way back.
 
-**7 · The client talks to Dio.** `getPokemonById` builds
-`Request(url: '/pokemon/$id', method: HttpMethod.get, cancelToken: …)`. The URL
-is relative: it resolves against `BaseOptions.baseUrl` from the DI setup.
-`ClientAPI.request` runs it, and anything that goes wrong is translated by
-`_handleDioException` into the [`AppException` hierarchy](#errors) — the bloc
-layer never sees a `DioException` or a status code.
+**7 · The service talks to Dio.** `PokemonApi.getById` calls
+`_dio.get('/pokemon/$id', cancelToken: …)`. The URL is relative: it resolves
+against `BaseOptions.baseUrl` from the DI setup. The call and the parsing run
+inside `withAppExceptions`, which translates anything that goes wrong into the
+[`AppException` hierarchy](#errors) — the bloc layer never sees a `DioException`.
 
 **8 · The state comes back up.** `safeEmit(PokemonDetailLoaded(pokemon))`
 (no-op if the route was already popped) reaches the
@@ -181,7 +190,7 @@ Retry calls the same `load()`, which is why step 5 re-emits `Loading`.
 ### When the user leaves first
 
 Popping the route closes the cubit, and `close()` cancels the token. Dio aborts
-the request, `ClientAPI` maps the abort to `RequestCancelledException`, and the
+the request, `withAppExceptions` maps the abort to `RequestCancelledException`, and the
 cubit swallows it: cancellation is flow control, not a failure, so no error UI
 is ever shown for a page the user already left. `safeEmit` is the second line of
 defence — it drops any emit that arrives after close.
@@ -388,7 +397,7 @@ Plain constructors, with no service locator. The whole graph is one line of
 `main()`:
 
 ```dart
-MyApp(pokemonRepository: PokemonRepository(ClientAPI(dio: createDio())))
+MyApp(pokemonRepository: PokemonRepository(PokemonApi(createDio())))
 ```
 
 From there `RepositoryProvider` and `BlocProvider` put things in the widget tree,
@@ -401,7 +410,7 @@ Lifetimes are chosen, not defaulted:
 
 | Object | Lives as long as | Why |
 |---|---|---|
-| `Dio`, `ClientAPI` | the app | One connection pool. `createDio()` returns it configured (base URL, timeouts, debug interceptor): an owner must not mutate a dependency it was handed. |
+| `Dio`, `PokemonApi` | the app | One connection pool. `createDio()` returns it configured (base URL, timeouts, debug interceptor): an owner must not mutate a dependency it was handed. |
 | `PokemonRepository` | the app | It caches the name index and the detail payloads. A new one per screen would refetch ~90 KB per search. |
 | `PokemonCubit`, `SearchBloc`, `FavoritesBloc`, `SettingsCubit` | the app | Provided above the router, because the list, its search and the hearts must survive a visit to the detail screen, and `MaterialApp` itself reads the settings. |
 | `PokemonDetailCubit`, `FavoritePokemonCubit` | the route | Created inside the route: built on push, closed on pop. |
@@ -419,7 +428,7 @@ doubles do in `pumpApp`.
 string is ever assembled by hand:
 
 ```dart
-PokemonDetailPage(id: pokemon.pokemonId).go(context);
+PokemonDetailPage(id: pokemon.id).go(context);
 ```
 
 Change `path: 'pokemon/:id'` and every call site fails to compile.
@@ -445,8 +454,8 @@ the routes build a `MaterialPage`, so a mismatch cannot come back unnoticed.
 
 ## Errors
 
-`ClientAPI._handleDioException` maps `DioException` onto the app's own
-`AppException` hierarchy. The switch is **exhaustive with no `default:`**, on
+`withAppExceptions` (`lib/data/services/app_exception_mapper.dart`) maps
+`DioException` onto the app's own `AppException` hierarchy. The switch is **exhaustive with no `default:`**, on
 purpose:
 
 > Dart 3 offers no way to have both "exhaustive today" and "silently tolerant of
@@ -464,9 +473,9 @@ Names and shape worth knowing:
   the wrong type wherever both are imported.
 - **`RequestCancelledException`** is flow control, not failure: blocs catch it
   and return, so a cancelled request never renders as an error.
-- **`ParsingException`** covers "the response is not the JSON object the parser
-  expects" (proxy error pages, empty bodies) — previously a bare `TypeError`
-  from an unchecked cast, which escaped the hierarchy entirely.
+- **`ParsingException`** covers a response that arrives but cannot be read: a
+  proxy error page, an empty body, a field that is missing or of another type.
+  Outside `withAppExceptions` each of these is a bare `TypeError`.
 - Every mapped *failure* carries the originating `DioException` as `cause` (and
   its `stackTrace`), so a crash reporter still sees the request context.
   `RequestCancelledException` is the exception: there is no failure to report.
@@ -474,8 +483,7 @@ Names and shape worth knowing:
 
 Only `message` is positional; `cause`, `stackTrace` and `statusCode` are named
 on every subclass. They used to be positional, which put `statusCode` in slot 2
-for `ServerException` and `cause` in slot 2 for everything else — two
-constructions four lines apart in `client.dart` meaning different things.
+for `ServerException` and `cause` in slot 2 for everything else.
 The types tied to a single code (401, 404, 400) state it as a `statusCode`
 override rather than a constructor argument: a `NotFoundException` *is* a 404,
 it does not merely happen to carry one.
@@ -515,17 +523,16 @@ Flutter's built-in `gen_l10n`, no third-party package.
 
 `bloc_test` + `mocktail`, no code generation.
 
-### Two mocking seams
+### Each layer mocks the one below
 
-**Blocs and cubits** mock `PokemonRepository`. That is the layer boundary, so
-the tests describe behaviour rather than transport.
+| Tests of | Replace |
+|---|---|
+| Blocs, cubits, widgets | `PokemonRepository` |
+| `PokemonRepository` | `PokemonApi` |
+| `PokemonApi` | the transport of `Dio`, with `FakeHttpClientAdapter` |
 
-**Repository and client** mock `ClientAPI.request` — *not* `getListPokemon` or
-`getPokemonById`. Those two are **extension methods**, so they are dispatched
-statically and mocktail cannot intercept them at all: stubbing them silently
-does nothing and the real body runs anyway. Stubbing the request underneath is
-both the only option and the better one, because URL building and DTO parsing
-then get exercised for real.
+The last one replaces only the network, so URLs, parsing and error mapping run
+for real.
 
 ### Widget tests
 
@@ -533,7 +540,7 @@ then get exercised for real.
 plus localization with the locale pinned to English (assertions match the
 English ARB values). Pass only the doubles you care about.
 
-Fixtures build `Pokemon` with `sprites: null` so `PokemonCard` takes its `Icon`
+Fixtures build `Pokemon` without an `imageUrl`, so `PokemonCard` takes its `Icon`
 branch. No network, no image-mocking package, and no pending `CachedNetworkImage`
 timer to hang `pumpAndSettle`.
 
@@ -570,9 +577,6 @@ pass — worth doing for anything guarding a *silent* failure:
 
 ## Known gaps
 
-- **`Pokemon` parses its own JSON.** It is a domain model with the shape of the
-  API response, so a change in the API reaches the widgets. Separate API models in
-  `data/models/` would stop it at the repository.
 - **Pokémon and ability names are in English.** Types are translated in the ARB
   files because there are nineteen of them; the names would take one request to
   `/pokemon-species/{id}` or `/ability/{id}` each.

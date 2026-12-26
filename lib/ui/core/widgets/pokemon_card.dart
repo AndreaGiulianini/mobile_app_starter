@@ -18,10 +18,7 @@ class PokemonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final String imageUrl =
-        pokemon.sprites?.other?.officialArtwork?.frontDefault ??
-        pokemon.sprites?.frontDefault ??
-        '';
+    final String? imageUrl = pokemon.imageUrl;
     // Decode near the ~200dp rendered width instead of the full artwork;
     // high-density screens cap out at the source size anyway.
     final int cacheWidth = math.min(
@@ -41,13 +38,13 @@ class PokemonCard extends StatelessWidget {
             // The two halves split the card evenly.
             Expanded(
               child: Hero(
-                tag: 'pokemon-image-${pokemon.pokemonId}',
+                tag: 'pokemon-image-${pokemon.id}',
                 child: Semantics(
                   image: true,
                   label: pokemon.name.capitalized,
                   child: ColoredBox(
                     color: colorScheme.surfaceContainerHighest,
-                    child: imageUrl.isNotEmpty
+                    child: imageUrl != null
                         ? CachedNetworkImage(
                             imageUrl: imageUrl,
                             fit: BoxFit.contain,
@@ -130,9 +127,8 @@ class _HeaderRow extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                AppLocalizations.of(
-                  context,
-                ).pokemonNumber(pokemon.pokemonId.toString().padLeft(3, '0')),
+                AppLocalizations.of(context)
+                    .pokemonNumber(pokemon.id.toString().padLeft(3, '0')),
                 style: _metaStyle(context, weight: FontWeight.bold),
               ),
               Text(
@@ -149,7 +145,7 @@ class _HeaderRow extends StatelessWidget {
         ),
         // No fixed 26dp box: the heart is the card's primary interaction and
         // needs a hit area near Material's 48dp minimum, not a quarter of it.
-        FavoriteButton(pokemonId: pokemon.pokemonId, iconSize: 18),
+        FavoriteButton(pokemonId: pokemon.id, iconSize: 18),
       ],
     );
   }
@@ -158,12 +154,11 @@ class _HeaderRow extends StatelessWidget {
 class _TypeRow extends StatelessWidget {
   const _TypeRow({required this.types});
 
-  final List<PokemonType>? types;
+  final List<String> types;
 
   @override
   Widget build(BuildContext context) {
-    final List<PokemonType> list = types ?? const <PokemonType>[];
-    if (list.isEmpty) {
+    if (types.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -175,7 +170,7 @@ class _TypeRow extends StatelessWidget {
     // Not a horizontal ListView: that put a whole Scrollable per card into the
     // gesture arena, fighting every tap and drag on the grid.
     return Semantics(
-      label: AppLocalizations.of(context).pokemonTypeCount(list.length),
+      label: AppLocalizations.of(context).pokemonTypeCount(types.length),
       child: SizedBox(
         height: PokemonTypeChip.smallHeightOf(context),
         width: double.infinity,
@@ -186,12 +181,10 @@ class _TypeRow extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 4,
-              children: list
-                  .map(
-                    (PokemonType type) =>
-                        PokemonTypeChip.small(type: type.type.name),
-                  )
-                  .toList(),
+              children: <Widget>[
+                for (final String type in types)
+                  PokemonTypeChip.small(type: type),
+              ],
             ),
           ),
         ),

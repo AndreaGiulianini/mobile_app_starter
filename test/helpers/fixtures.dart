@@ -46,6 +46,27 @@ Map<String, dynamic> pokemonDetailJson(int id) {
         },
       },
     ],
+    'base_experience': 64,
+    'stats': <Map<String, dynamic>>[
+      <String, dynamic>{
+        'base_stat': 65,
+        'effort': 1,
+        'stat': <String, dynamic>{
+          'name': 'special-attack',
+          'url': 'https://pokeapi.co/api/v2/stat/4/',
+        },
+      },
+    ],
+    'abilities': <Map<String, dynamic>>[
+      <String, dynamic>{
+        'slot': 3,
+        'is_hidden': true,
+        'ability': <String, dynamic>{
+          'name': 'chlorophyll',
+          'url': 'https://pokeapi.co/api/v2/ability/34/',
+        },
+      },
+    ],
   };
 }
 
@@ -55,7 +76,7 @@ int idFromPath(String path) {
   return match == null ? 0 : int.parse(match.group(1)!);
 }
 
-/// No sprites, so widgets render the placeholder icon instead of loading one.
+/// No image, so widgets render the placeholder icon instead of loading one.
 Pokemon buildPokemon({
   required int id,
   required String name,
@@ -64,21 +85,10 @@ Pokemon buildPokemon({
   int weight = 69,
 }) {
   return Pokemon(
-    name: name,
     id: id,
-    url: 'https://pokeapi.co/api/v2/pokemon/$id/',
+    name: name,
+    types: types,
     height: height,
     weight: weight,
-    types: types
-        .map(
-          (String type) => PokemonType(
-            slot: types.indexOf(type) + 1,
-            type: TypeInfo(
-              name: type,
-              url: 'https://pokeapi.co/api/v2/type/1/',
-            ),
-          ),
-        )
-        .toList(),
   );
 }

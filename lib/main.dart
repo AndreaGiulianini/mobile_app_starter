@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/config/app_config.dart';
 import 'package:mobile_app_starter/data/repositories/pokemon_repository.dart';
 import 'package:mobile_app_starter/data/services/app_storage.dart';
-import 'package:mobile_app_starter/data/services/client.dart';
 import 'package:mobile_app_starter/data/services/dio_factory.dart';
+import 'package:mobile_app_starter/data/services/pokemon_api.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
 import 'package:mobile_app_starter/routing/routes.dart';
 import 'package:mobile_app_starter/ui/core/themes/app_theme.dart';
@@ -67,9 +67,7 @@ void main() async {
 
   // The whole object graph. The blocs are not here: their providers in MyApp
   // create them, and close them.
-  runApp(
-    MyApp(pokemonRepository: PokemonRepository(ClientAPI(dio: createDio()))),
-  );
+  runApp(MyApp(pokemonRepository: PokemonRepository(PokemonApi(createDio()))));
 }
 
 class MyApp extends StatefulWidget {
