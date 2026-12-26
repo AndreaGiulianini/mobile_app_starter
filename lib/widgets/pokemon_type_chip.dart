@@ -10,8 +10,8 @@ import 'package:mobile_app_starter/core/extensions/string_extensions.dart';
 class PokemonTypeChip extends StatelessWidget {
   /// For the grid card, where vertical space is tight.
   const PokemonTypeChip.small({required this.type, super.key})
-    : _height = smallHeight,
-      _fontSize = 10,
+    : _height = _smallHeight,
+      _fontSize = _smallFontSize,
       _horizontalPadding = 8,
       _radius = 10;
 
@@ -22,9 +22,20 @@ class PokemonTypeChip extends StatelessWidget {
       _horizontalPadding = 14,
       _radius = 16;
 
+  static const double _smallHeight = 20;
+  static const double _smallFontSize = 10;
+
   /// Height of a [PokemonTypeChip.small]. Public because the card sizes its
   /// type row to match, and the two must not drift apart.
-  static const double smallHeight = 20;
+  static double smallHeightOf(BuildContext context) =>
+      _scaledHeight(context, height: _smallHeight, fontSize: _smallFontSize);
+
+  /// The pill grows with the user's text size, or it would cut its own label.
+  static double _scaledHeight(
+    BuildContext context, {
+    required double height,
+    required double fontSize,
+  }) => height * MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
 
   final String type;
   final double _height;
@@ -43,7 +54,7 @@ class PokemonTypeChip extends StatelessWidget {
         : Colors.black87;
 
     return Container(
-      height: _height,
+      height: _scaledHeight(context, height: _height, fontSize: _fontSize),
       padding: EdgeInsets.symmetric(horizontal: _horizontalPadding),
       decoration: BoxDecoration(
         color: background,

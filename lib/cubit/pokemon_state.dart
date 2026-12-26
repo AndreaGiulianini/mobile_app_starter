@@ -31,7 +31,7 @@ final class PokemonSuccess extends PokemonState {
   final int nextOffset;
 
   /// True when the most recent `loadMore` failed and the previous list was
-  /// kept. The UI surfaces it as a notification, not a page.
+  /// kept. The UI offers a retry below it.
   final bool loadMoreFailed;
 
   @override

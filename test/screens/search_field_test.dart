@@ -66,6 +66,16 @@ void main() {
       verify(() => search.add(const SearchCleared())).called(1);
     });
 
+    testWidgets('the clear button has a name for screen readers', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await pumpField(tester, initialState: const SearchLoading());
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+
     testWidgets('no clear button while idle', (WidgetTester tester) async {
       await pumpField(tester);
 

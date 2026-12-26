@@ -20,9 +20,9 @@
   "@pokedexRetry": {
     "description": "Label of the button that re-runs the request after a failure."
   },
-  "pokedexLoadMoreFailed": "Couldn't load more Pokémon. Scroll again to retry.",
+  "pokedexLoadMoreFailed": "Couldn't load more Pokémon.",
   "@pokedexLoadMoreFailed": {
-    "description": "SnackBar shown when fetching the next page fails; the list already on screen is kept."
+    "description": "Shown below the grid, next to a Retry button, when fetching the next page fails; the list already on screen is kept."
   },
   "pokemonNumber": "#{number}",
   "@pokemonNumber": {
@@ -68,6 +68,10 @@
   "searchHint": "Search Pokémon",
   "@searchHint": {
     "description": "Placeholder inside the search field in the Pokedex app bar."
+  },
+  "searchClear": "Clear search",
+  "@searchClear": {
+    "description": "Tooltip and screen-reader label of the button that empties the search field."
   },
   "searchNoResults": "No Pokémon matches “{query}”",
   "@searchNoResults": {

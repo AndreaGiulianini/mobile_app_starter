@@ -60,18 +60,17 @@ extension PumpApp on WidgetTester {
   }
 }
 
-/// Sits in [PokemonInitial], with `loadPokemon` stubbed — `initState` fires it
-/// in a post-frame callback and mocktail would throw.
-PokemonCubit buildMockPokemonCubit() {
+/// Sits in [state], with every command stubbed: `initState` fires `loadPokemon`
+/// in a post-frame callback, a list shorter than the screen fires `loadMore`,
+/// and mocktail would throw.
+MockPokemonCubit buildMockPokemonCubit({
+  PokemonState state = const PokemonInitial(),
+}) {
   final MockPokemonCubit cubit = MockPokemonCubit();
   when(() => cubit.loadPokemon()).thenAnswer((_) async {});
   when(() => cubit.loadMore()).thenAnswer((_) async {});
   when(() => cubit.retry()).thenAnswer((_) async {});
-  whenListen(
-    cubit,
-    const Stream<PokemonState>.empty(),
-    initialState: const PokemonInitial(),
-  );
+  whenListen(cubit, const Stream<PokemonState>.empty(), initialState: state);
   return cubit;
 }
 

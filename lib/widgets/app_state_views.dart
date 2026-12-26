@@ -56,6 +56,37 @@ class AppLoadingMoreIndicator extends StatelessWidget {
   }
 }
 
+/// Inline "the next page failed" strip, in the place of
+/// [AppLoadingMoreIndicator]. It stays until the retry: the page is not asked
+/// for again on its own.
+class AppLoadMoreError extends StatelessWidget {
+  const AppLoadMoreError({
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+    super.key,
+  });
+
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Flexible(child: Text(message)),
+          const SizedBox(width: 12),
+          TextButton(onPressed: onRetry, child: Text(retryLabel)),
+        ],
+      ),
+    );
+  }
+}
+
 /// Error placeholder.
 ///
 /// Two constructors rather than nullable `onRetry` + nullable `retryLabel`: a

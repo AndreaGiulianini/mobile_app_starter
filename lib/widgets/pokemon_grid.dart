@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
 import 'package:mobile_app_starter/screens/pokedex_screen/widgets/pokemon_card.dart';
@@ -21,13 +23,22 @@ class PokemonGrid extends StatelessWidget {
   /// Scales with width instead of a fixed column count: phones still get two
   /// columns, a tablet gets as many ~200dp columns as fit rather than two
   /// enormous cards.
-  static const SliverGridDelegateWithMaxCrossAxisExtent gridDelegate =
-      SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        childAspectRatio: 0.75,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-      );
+  ///
+  /// The height follows the text size: half of a card is text, and a fixed
+  /// ratio cut it at 200%.
+  static SliverGridDelegate _gridDelegate(BuildContext context) {
+    // Measured on the card's smallest text, which Android scales the most.
+    final double textScale = math.max(
+      1,
+      MediaQuery.textScalerOf(context).scale(10) / 10,
+    );
+    return SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 200,
+      childAspectRatio: 0.75 * 2 / (1 + textScale),
+      crossAxisSpacing: 8,
+      mainAxisSpacing: 8,
+    );
+  }
 
   final List<Pokemon> pokemonList;
   final ScrollController? controller;
@@ -35,7 +46,7 @@ class PokemonGrid extends StatelessWidget {
   /// Caption above the grid, e.g. a search result count.
   final String? header;
 
-  /// Strip below the grid, e.g. [AppLoadingMoreIndicator].
+  /// Strip below the grid: [AppLoadingMoreIndicator] or [AppLoadMoreError].
   final Widget? footer;
 
   @override
@@ -60,7 +71,7 @@ class PokemonGrid extends StatelessWidget {
           Expanded(
             child: GridView.builder(
               controller: controller,
-              gridDelegate: gridDelegate,
+              gridDelegate: _gridDelegate(context),
               itemCount: pokemonList.length,
               itemBuilder: (BuildContext context, int index) {
                 final Pokemon pokemon = pokemonList[index];

@@ -60,37 +60,34 @@ class _PokedexScreenState extends State<PokedexScreen> {
     return maxScroll > 0 && currentScroll >= (maxScroll * _scrollThreshold);
   }
 
+  /// A page shorter than the screen, as on a tablet, never scrolls, so
+  /// [_onScroll] never fires: ask for the next one until there is something to
+  /// scroll. Metrics also change on rotation and resize.
+  bool _onMetricsChanged(ScrollMetricsNotification notification) {
+    if (notification.metrics.maxScrollExtent == 0) {
+      context.read<PokemonCubit>().loadMore();
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     // Styling comes from `appBarTheme`: overriding colors here forced the
     // light-mode primary onto the dark theme's surface app bar.
     appBar: AppBar(title: const SearchField()),
-    // BlocListeners, not BlocBuilders: these failures are notifications, not
-    // screens.
-    body: MultiBlocListener(
-      listeners: <BlocListener<dynamic, dynamic>>[
-        BlocListener<SearchBloc, SearchState>(
-          listenWhen: (SearchState previous, SearchState current) =>
-              current is SearchFailure,
-          listener: (BuildContext context, SearchState state) {
-            if (state is SearchFailure) {
-              _showSnackBar(
-                context,
-                state.message ?? AppLocalizations.of(context).searchFailed,
-              );
-            }
-          },
-        ),
-        // A failed loadMore keeps the list on screen; this is its only signal.
-        BlocListener<PokemonCubit, PokemonState>(
-          listenWhen: (PokemonState previous, PokemonState current) =>
-              current is PokemonSuccess && current.loadMoreFailed,
-          listener: (BuildContext context, PokemonState state) => _showSnackBar(
+    // BlocListener, not BlocBuilder: a failed search is a notification, not a
+    // screen.
+    body: BlocListener<SearchBloc, SearchState>(
+      listenWhen: (SearchState previous, SearchState current) =>
+          current is SearchFailure,
+      listener: (BuildContext context, SearchState state) {
+        if (state is SearchFailure) {
+          _showSnackBar(
             context,
-            AppLocalizations.of(context).pokedexLoadMoreFailed,
-          ),
-        ),
-      ],
+            state.message ?? AppLocalizations.of(context).searchFailed,
+          );
+        }
+      },
       child: BlocBuilder<SearchBloc, SearchState>(
         // Swapping between two states that render the same body must not
         // rebuild the whole grid.
@@ -100,8 +97,10 @@ class _PokedexScreenState extends State<PokedexScreen> {
           final AppLocalizations l10n = AppLocalizations.of(context);
           return switch (searchState) {
             // Keep in step with _showsPaginatedBody.
-            SearchIdle() || SearchFailure() => _PokedexBody(
-              scrollController: _scrollController,
+            SearchIdle() ||
+            SearchFailure() => NotificationListener<ScrollMetricsNotification>(
+              onNotification: _onMetricsChanged,
+              child: _PokedexBody(scrollController: _scrollController),
             ),
             SearchLoading() => const AppLoadingView(),
             SearchEmpty(:final String query) => AppEmptyView(
@@ -151,12 +150,22 @@ class _PokedexBody extends StatelessWidget {
             retryLabel: l10n.pokedexRetry,
             onRetry: () => context.read<PokemonCubit>().retry(),
           ),
-          PokemonSuccess(:final List<Pokemon> pokemonList) =>
+          PokemonSuccess(
+            :final List<Pokemon> pokemonList,
+            :final bool loadMoreFailed,
+          ) =>
             pokemonList.isEmpty
                 ? AppEmptyView(message: l10n.pokedexEmpty)
                 : PokemonGrid(
                     pokemonList: pokemonList,
                     controller: scrollController,
+                    footer: loadMoreFailed
+                        ? AppLoadMoreError(
+                            message: l10n.pokedexLoadMoreFailed,
+                            retryLabel: l10n.pokedexRetry,
+                            onRetry: () => context.read<PokemonCubit>().retry(),
+                          )
+                        : null,
                   ),
           PokemonLoadingMore(:final List<Pokemon> currentList) => PokemonGrid(
             pokemonList: currentList,

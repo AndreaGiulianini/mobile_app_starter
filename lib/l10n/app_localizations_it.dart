@@ -25,8 +25,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pokedexRetry => 'Riprova';
 
   @override
-  String get pokedexLoadMoreFailed =>
-      'Impossibile caricare altri Pokémon. Scorri di nuovo per riprovare.';
+  String get pokedexLoadMoreFailed => 'Impossibile caricare altri Pokémon.';
 
   @override
   String pokemonNumber(String number) {
@@ -65,6 +64,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get searchHint => 'Cerca Pokémon';
+
+  @override
+  String get searchClear => 'Cancella ricerca';
 
   @override
   String searchNoResults(String query) {

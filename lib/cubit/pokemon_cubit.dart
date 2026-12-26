@@ -48,13 +48,29 @@ class PokemonCubit extends Cubit<PokemonState> with SafeEmit<PokemonState> {
     }
   }
 
+  /// Called by the view on its own as the list nears its end, so after a failed
+  /// page it does nothing: only [retry] asks again, or an offline device would
+  /// repeat the request forever.
   Future<void> loadMore() async {
     final PokemonState current = state;
     // Doubles as the concurrency guard: mid-fetch the state is LoadingMore.
-    if (current is! PokemonSuccess || !current.hasMore) {
+    if (current is! PokemonSuccess ||
+        !current.hasMore ||
+        current.loadMoreFailed) {
       return;
     }
+    await _loadNextPage(current);
+  }
 
+  /// Runs again whatever failed: the next page, or the whole list.
+  Future<void> retry() {
+    final PokemonState current = state;
+    return current is PokemonSuccess && current.loadMoreFailed
+        ? _loadNextPage(current)
+        : loadPokemon();
+  }
+
+  Future<void> _loadNextPage(PokemonSuccess current) async {
     final int generation = ++_generation;
     emit(
       PokemonLoadingMore(current.pokemonList, nextOffset: current.nextOffset),
@@ -75,7 +91,7 @@ class PokemonCubit extends Cubit<PokemonState> with SafeEmit<PokemonState> {
     } catch (e, stackTrace) {
       addError(e, stackTrace);
       // A failed page must not discard what the user is already looking at;
-      // the flag lets the UI say so without leaving the list.
+      // the flag lets the UI offer a retry without leaving the list.
       _safeEmit(
         generation,
         PokemonSuccess(
@@ -87,8 +103,6 @@ class PokemonCubit extends Cubit<PokemonState> with SafeEmit<PokemonState> {
       );
     }
   }
-
-  Future<void> retry() => loadPokemon();
 
   /// `hasMore` compares against the API's own `total`, so pagination stops at
   /// the real end of the Pokédex rather than a hardcoded ceiling.

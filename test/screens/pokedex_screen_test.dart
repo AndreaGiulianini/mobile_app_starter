@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app_starter/bloc/search/search_event.dart';
 import 'package:mobile_app_starter/bloc/search/search_state.dart';
+import 'package:mobile_app_starter/core/errors/app_exception.dart';
 import 'package:mobile_app_starter/cubit/pokemon_cubit.dart';
 import 'package:mobile_app_starter/cubit/pokemon_state.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
+import 'package:mobile_app_starter/model/classes/pokemon_page.dart';
 import 'package:mobile_app_starter/screens/pokedex_screen/pokedex_screen.dart';
 import 'package:mobile_app_starter/screens/pokedex_screen/widgets/pokemon_card.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,12 +20,8 @@ void main() {
     testWidgets('renders one card per Pokémon on success', (
       WidgetTester tester,
     ) async {
-      final MockPokemonCubit cubit = MockPokemonCubit();
-      when(() => cubit.loadPokemon()).thenAnswer((_) async {});
-      whenListen(
-        cubit,
-        const Stream<PokemonState>.empty(),
-        initialState: PokemonSuccess(
+      final MockPokemonCubit cubit = buildMockPokemonCubit(
+        state: PokemonSuccess(
           <Pokemon>[
             buildPokemon(id: 1, name: 'bulbasaur'),
             buildPokemon(id: 2, name: 'ivysaur'),
@@ -47,16 +45,8 @@ void main() {
     testWidgets('shows the localized empty message', (
       WidgetTester tester,
     ) async {
-      final MockPokemonCubit cubit = MockPokemonCubit();
-      when(() => cubit.loadPokemon()).thenAnswer((_) async {});
-      whenListen(
-        cubit,
-        const Stream<PokemonState>.empty(),
-        initialState: const PokemonSuccess(
-          <Pokemon>[],
-          hasMore: false,
-          nextOffset: 0,
-        ),
+      final MockPokemonCubit cubit = buildMockPokemonCubit(
+        state: const PokemonSuccess(<Pokemon>[], hasMore: false, nextOffset: 0),
       );
 
       await tester.pumpApp(const PokedexScreen(), pokemonCubit: cubit);
@@ -68,13 +58,8 @@ void main() {
     testWidgets('shows the error and wires Retry to the cubit', (
       WidgetTester tester,
     ) async {
-      final MockPokemonCubit cubit = MockPokemonCubit();
-      when(() => cubit.loadPokemon()).thenAnswer((_) async {});
-      when(() => cubit.retry()).thenAnswer((_) async {});
-      whenListen(
-        cubit,
-        const Stream<PokemonState>.empty(),
-        initialState: const PokemonError('No internet connection.'),
+      final MockPokemonCubit cubit = buildMockPokemonCubit(
+        state: const PokemonError('No internet connection.'),
       );
 
       await tester.pumpApp(const PokedexScreen(), pokemonCubit: cubit);
@@ -148,13 +133,8 @@ void main() {
     testWidgets('scrolling near the bottom asks for the next page', (
       WidgetTester tester,
     ) async {
-      final MockPokemonCubit cubit = MockPokemonCubit();
-      when(() => cubit.loadPokemon()).thenAnswer((_) async {});
-      when(() => cubit.loadMore()).thenAnswer((_) async {});
-      whenListen(
-        cubit,
-        const Stream<PokemonState>.empty(),
-        initialState: PokemonSuccess(
+      final MockPokemonCubit cubit = buildMockPokemonCubit(
+        state: PokemonSuccess(
           List<Pokemon>.generate(
             30,
             (int i) => buildPokemon(id: i + 1, name: 'p${i + 1}'),
@@ -206,38 +186,93 @@ void main() {
       verifyNever(() => cubit.loadMore());
     });
 
-    testWidgets('a failed loadMore surfaces as a SnackBar over the list', (
+    testWidgets('a failed page keeps the list and offers a Retry', (
       WidgetTester tester,
     ) async {
-      final MockPokemonCubit cubit = MockPokemonCubit();
-      when(() => cubit.loadPokemon()).thenAnswer((_) async {});
-      final List<Pokemon> pokemonList = <Pokemon>[
-        buildPokemon(id: 1, name: 'bulbasaur'),
-      ];
-      whenListen(
-        cubit,
-        Stream<PokemonState>.fromIterable(<PokemonState>[
-          PokemonSuccess(
-            pokemonList,
-            hasMore: true,
-            nextOffset: 20,
-            loadMoreFailed: true,
-          ),
-        ]),
-        initialState: PokemonSuccess(
-          pokemonList,
+      final MockPokemonCubit cubit = buildMockPokemonCubit(
+        state: PokemonSuccess(
+          <Pokemon>[buildPokemon(id: 1, name: 'bulbasaur')],
           hasMore: true,
           nextOffset: 20,
+          loadMoreFailed: true,
         ),
       );
 
       await tester.pumpApp(const PokedexScreen(), pokemonCubit: cubit);
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
-      // The list stays on screen underneath.
       expect(find.byType(PokemonCard), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+      verify(() => cubit.retry()).called(1);
+    });
+
+    group('on a screen taller than the first page', () {
+      // 20 cards at 1024x1366 leave nothing to scroll, and scrolling was the
+      // only thing that asked for the next page.
+      const Size tablet = Size(1024, 1366);
+
+      late MockPokemonRepository repository;
+      late PokemonCubit cubit;
+
+      setUp(() {
+        repository = MockPokemonRepository();
+        cubit = PokemonCubit(repository);
+      });
+
+      tearDown(() => cubit.close());
+
+      Future<void> pumpTablet(WidgetTester tester) async {
+        tester.view
+          ..physicalSize = tablet
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpApp(const PokedexScreen(), pokemonCubit: cubit);
+        await tester.pumpAndSettle();
+      }
+
+      PokemonPage page(int offset) => PokemonPage(
+        items: List<Pokemon>.generate(
+          20,
+          (int i) => buildPokemon(id: offset + i + 1, name: 'p$offset-$i'),
+        ),
+        total: 1000,
+      );
+
+      testWidgets('loads pages until there is something to scroll', (
+        WidgetTester tester,
+      ) async {
+        when(() => repository.getPage(offset: any(named: 'offset')))
+            .thenAnswer((Invocation invocation) async {
+              return page(invocation.namedArguments[#offset] as int? ?? 0);
+            });
+
+        await pumpTablet(tester);
+
+        // Two pages fill the screen, and it stops there.
+        expect((cubit.state as PokemonSuccess).pokemonList, hasLength(40));
+      });
+
+      testWidgets('waits for Retry when the next page fails', (
+        WidgetTester tester,
+      ) async {
+        int calls = 0;
+        when(() => repository.getPage(offset: any(named: 'offset')))
+            .thenAnswer((_) async {
+              if (calls++ > 0) {
+                throw const NetworkException('offline');
+              }
+              return page(0);
+            });
+
+        await pumpTablet(tester);
+        // The page that failed is not asked for again and again.
+        expect(calls, 2);
+
+        await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+        await tester.pumpAndSettle();
+        expect(calls, 3);
+      });
     });
 
     testWidgets('a search failure surfaces as a SnackBar, not a page', (

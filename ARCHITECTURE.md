@@ -42,9 +42,9 @@ here make that concrete:
   "Pokémon matching `pika`" and never learns any of this. The cache holds the
   **future**, not the value, so concurrent searches share one request, and that
   request takes no `CancelToken`: a superseded search must not cancel it for the
-  next one. A failure resets it so a transient error is not cached forever. The 1350-object parse
-  runs off the UI isolate (`compute`), because it happens on the first
-  keystroke — the worst possible moment to jank.
+  next one. A failure resets it so a transient error is not cached forever. The
+  1350-object parse runs off the UI isolate (`compute`), because it happens on
+  the first keystroke — the worst possible moment to jank.
 - A detail the server fails to give degrades to a name-only card, while a lost
   connection fails the whole page: a grid of empty cards would leave the user
   nothing to retry, and the retry is cheap because of the cache.
@@ -271,6 +271,12 @@ A second payoff: the concurrency guard disappears. `loadMore` only acts on
 `PokemonSuccess`, so calling it while `PokemonLoadingMore` is current is a no-op
 **by construction**. No `_isLoadingMore` flag needed.
 
+The same goes for errors. The view calls `loadMore` on its own, near the end of
+the list and whenever the list is shorter than the screen (20 cards on a
+tablet), so a failed page has to be a state it can see: while `loadMoreFailed`
+is true `loadMore` does nothing, and only the Retry button asks again. Without
+it an offline tablet would repeat the request forever.
+
 Two deliberate exceptions, both command plumbing rather than view state —
 nothing rendered depends on either, so neither belongs in the state objects:
 
@@ -306,7 +312,7 @@ Pokédex app bar, so it lives there.
 | Widget | Notes |
 |---|---|
 | `AppLoadingView` / `AppErrorView` / `AppEmptyView` | The three states every async screen has |
-| `AppLoadingMoreIndicator` | Foot of a paginated list |
+| `AppLoadingMoreIndicator` / `AppLoadMoreError` | Foot of a paginated list |
 | `PokemonGrid` | Shared by the paginated list and search results |
 | `PokemonTypeChip` | `.small()` for the card, `.large()` for detail |
 | `AbilityChip`, `StatBar`, `LabelledValueRow`, `SectionTitle` | Detail-screen building blocks |
@@ -331,8 +337,8 @@ Two API choices worth copying:
 
 The card's type row is the other half of that story: it clips with
 `ClipRect` + `OverflowBox` rather than wrapping or scrolling, because the card
-gives types a fixed-height slot. It exposes `PokemonTypeChip.smallHeight` so
-the row and the chip cannot drift apart. A horizontal `ListView` did the job
+gives types a fixed-height slot. It uses `PokemonTypeChip.smallHeightOf`,
+which follows the text size, so the row and the chip cannot drift apart. A horizontal `ListView` did the job
 too, but put a whole `Scrollable` per card into the gesture arena.
 
 ---
@@ -343,7 +349,7 @@ too, but put a whole `Scrollable` per card into the gesture arena.
 |---|---|---|
 | `BlocBuilder` | The state *is* what you render | The grid, the detail body |
 | `BlocSelector` | The state changes more often than your slice of it | `FavoriteButton` |
-| `BlocListener` | The state is a one-off notification, not something to render | Search failures and failed `loadMore`s → SnackBar |
+| `BlocListener` | The state is a one-off notification, not something to render | Search failures → SnackBar |
 
 `FavoriteButton` is the interesting one. `FavoritesState` changes whenever *any*
 Pokémon is toggled, so a `BlocBuilder` would rebuild every visible card on every

@@ -59,6 +59,7 @@ class _SearchFieldState extends State<SearchField> {
               return const SizedBox.shrink();
             }
             return IconButton(
+              tooltip: l10n.searchClear,
               icon: Icon(Icons.clear, color: foreground),
               onPressed: () {
                 _controller.clear();

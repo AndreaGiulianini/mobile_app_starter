@@ -199,6 +199,41 @@ void main() {
       ],
     );
 
+    group('after a failed page', () {
+      final PokemonSuccess failed = PokemonSuccess(
+        <Pokemon>[buildPokemon(id: 1, name: 'p1')],
+        hasMore: true,
+        nextOffset: 20,
+        loadMoreFailed: true,
+      );
+
+      blocTest<PokemonCubit, PokemonState>(
+        'loadMore waits for an explicit retry',
+        setUp: stubPages,
+        build: () => PokemonCubit(repository),
+        seed: () => failed,
+        act: (PokemonCubit cubit) => cubit.loadMore(),
+        expect: () => const <PokemonState>[],
+      );
+
+      blocTest<PokemonCubit, PokemonState>(
+        'retry asks for that page again, not for the whole list',
+        setUp: stubPages,
+        build: () => PokemonCubit(repository),
+        seed: () => failed,
+        act: (PokemonCubit cubit) => cubit.retry(),
+        expect: () => <Matcher>[
+          isA<PokemonLoadingMore>(),
+          isA<PokemonSuccess>().having(
+            (PokemonSuccess s) => s.pokemonList.length,
+            'pokemonList.length',
+            21,
+          ),
+        ],
+        verify: (_) => verify(() => repository.getPage(offset: 20)).called(1),
+      );
+    });
+
     test(
       'loadPokemon started mid-loadMore wins over the stale append',
       () async {

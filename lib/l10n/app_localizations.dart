@@ -125,10 +125,10 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get pokedexRetry;
 
-  /// SnackBar shown when fetching the next page fails; the list already on screen is kept.
+  /// Shown below the grid, next to a Retry button, when fetching the next page fails; the list already on screen is kept.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t load more Pokémon. Scroll again to retry.'**
+  /// **'Couldn\'t load more Pokémon.'**
   String get pokedexLoadMoreFailed;
 
   /// National Pokédex number shown on a Pokémon card. Zero-padded by the caller.
@@ -160,6 +160,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search Pokémon'**
   String get searchHint;
+
+  /// Tooltip and screen-reader label of the button that empties the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get searchClear;
 
   /// Shown when a search returns nothing.
   ///

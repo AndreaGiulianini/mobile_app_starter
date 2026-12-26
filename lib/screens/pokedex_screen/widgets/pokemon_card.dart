@@ -177,7 +177,7 @@ class _TypeRow extends StatelessWidget {
     return Semantics(
       label: AppLocalizations.of(context).pokemonTypeCount(list.length),
       child: SizedBox(
-        height: PokemonTypeChip.smallHeight,
+        height: PokemonTypeChip.smallHeightOf(context),
         width: double.infinity,
         child: ClipRect(
           child: OverflowBox(
