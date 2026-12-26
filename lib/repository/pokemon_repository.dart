@@ -66,6 +66,18 @@ class PokemonRepository {
     return detail;
   }
 
+  /// The Pokémon with these [ids], lowest number first.
+  ///
+  /// Unlike [getPage] there is no name to fall back on, so a detail that cannot
+  /// be fetched fails the whole list.
+  Future<List<Pokemon>> getByIds(
+    Iterable<int> ids, {
+    CancelToken? cancelToken,
+  }) => _mapBounded(
+    ids.toList()..sort(),
+    (int id) => getById(id, cancelToken: cancelToken),
+  );
+
   /// Pokémon whose name contains [query], case-insensitively.
   ///
   /// PokeAPI has no search endpoint, so this filters a cached index in memory
@@ -110,24 +122,26 @@ class PokemonRepository {
     }
   }
 
-  /// Hydrates [basicList] with detail payloads, [_detailConcurrency] requests
-  /// at a time. Order is preserved, and repeats cost nothing because
+  /// Hydrates [basicList] with detail payloads. Repeats cost nothing because
   /// [getById] serves them from [_detailCache].
   Future<List<Pokemon>> _withDetails(
     List<Pokemon> basicList, {
     CancelToken? cancelToken,
-  }) async {
-    final List<Pokemon> hydrated = <Pokemon>[];
-    for (final List<Pokemon> chunk in _chunks(basicList, _detailConcurrency)) {
-      hydrated.addAll(
-        await Future.wait(
-          chunk.map(
-            (Pokemon pokemon) => _hydrate(pokemon, cancelToken: cancelToken),
-          ),
-        ),
-      );
+  }) => _mapBounded(
+    basicList,
+    (Pokemon pokemon) => _hydrate(pokemon, cancelToken: cancelToken),
+  );
+
+  /// Runs [fetch] on every item, [_detailConcurrency] at a time and in order.
+  Future<List<Pokemon>> _mapBounded<T>(
+    List<T> items,
+    Future<Pokemon> Function(T item) fetch,
+  ) async {
+    final List<Pokemon> fetched = <Pokemon>[];
+    for (final List<T> chunk in _chunks(items, _detailConcurrency)) {
+      fetched.addAll(await Future.wait(chunk.map(fetch)));
     }
-    return hydrated;
+    return fetched;
   }
 
   /// A detail the server fails to give keeps the name-only entry: one broken

@@ -82,10 +82,11 @@ PokemonCard.onTap
 ```
 
 **1 · The tap.** `PokemonCard` (`screens/pokedex_screen/widgets/pokemon_card.dart`)
-puts an `InkWell` over the card's whole content, and its `onTap` is one line:
+puts an `InkWell` over the card's whole content and calls the `onTap` it was
+given. The screen decides where that goes, and for the Pokédex it is one line:
 
 ```dart
-onTap: () => PokemonDetailPage(id: pokemon.pokemonId).go(context),
+PokemonDetailPage(id: pokemon.pokemonId).go(context);
 ```
 
 No path string, no `Navigator.push`, no arguments map: the id is a constructor
@@ -107,8 +108,8 @@ go_router wraps it in a `MaterialPage`.
 create: (context) => PokemonDetailCubit(context.read<PokemonRepository>(), id),
 ```
 
-The only bloc built outside `main.dart`, deliberately: the provider owns it, so
-it is created on push and closed on pop — one visit, one instance, no leftover
+Not in `main.dart` like the app-wide blocs, deliberately: the provider owns it,
+so it is created on push and closed on pop — one visit, one instance, no leftover
 state from the previously viewed Pokémon. It takes the repository from the tree,
 which is what keeps the screen constructible in a widget test.
 
@@ -182,6 +183,7 @@ The app uses both on purpose, and the split is the point.
 | `PokemonCubit` | Paginated list | Inputs are plain commands (`loadPokemon`, `loadMore`). No *stream* of inputs to transform, so events would be pure ceremony. |
 | `PokemonDetailCubit` | One Pokémon | Same, and scoped to the route rather than the app. It does cancel its request on close — but with a `CancelToken`, which needs no event plumbing. |
 | `SearchBloc` | Search-as-you-type | Needs an `EventTransformer`. **A cubit has no seam between "input arrives" and "handler runs"**, so debouncing would have to be hand-rolled in the widget with timers. |
+| `FavoritePokemonCubit` | The favourites screen | Turns the ids of `FavoritesBloc` into Pokémon. The view hands it the ids with a `BlocListener`, so neither bloc holds a reference to the other. |
 | `SettingsCubit` | Theme and language | Two setters. `HydratedCubit`, so the choice survives a restart; each value is parsed on its own, so an unknown one does not take the other with it. |
 | `FavoritesBloc` | Favourites | Toggling is an *event* the UI reports, not a command with a computed result — and events show up in `BlocObserver.onEvent`. Also `HydratedBloc`, so persistence is free. |
 
@@ -315,7 +317,7 @@ Pokédex app bar, so it lives there.
 |---|---|
 | `AppLoadingView` / `AppErrorView` / `AppEmptyView` | The three states every async screen has |
 | `AppLoadingMoreIndicator` / `AppLoadMoreError` | Foot of a paginated list |
-| `PokemonGrid` | Shared by the paginated list and search results |
+| `PokemonGrid` | Shared by the paginated list, search results and favourites. The screen passes `onPokemonTap`, because each tab has its own detail route |
 | `PokemonTypeChip` | `.small()` for the card, `.large()` for detail |
 | `AbilityChip`, `StatBar`, `LabelledValueRow`, `SectionTitle` | Detail-screen building blocks |
 | `FavoriteButton` | Used by both the card and the detail app bar |
@@ -351,7 +353,7 @@ too, but put a whole `Scrollable` per card into the gesture arena.
 |---|---|---|
 | `BlocBuilder` | The state *is* what you render | The grid, the detail body |
 | `BlocSelector` | The state changes more often than your slice of it | `FavoriteButton` |
-| `BlocListener` | The state is a one-off notification, not something to render | Search failures → SnackBar |
+| `BlocListener` | The state is a one-off notification, not something to render | Search failures → SnackBar; new favourite ids → reload of their screen |
 
 `FavoriteButton` is the interesting one. `FavoritesState` changes whenever *any*
 Pokémon is toggled, so a `BlocBuilder` would rebuild every visible card on every
@@ -387,7 +389,7 @@ Lifetimes are chosen, not defaulted:
 | `Dio`, `ClientAPI` | the app | One connection pool. `createDio()` returns it configured (base URL, timeouts, debug interceptor): an owner must not mutate a dependency it was handed. |
 | `PokemonRepository` | the app | It caches the name index and the detail payloads. A new one per screen would refetch ~90 KB per search. |
 | `PokemonCubit`, `SearchBloc`, `FavoritesBloc`, `SettingsCubit` | the app | Provided above the router, because the list, its search and the hearts must survive a visit to the detail screen, and `MaterialApp` itself reads the settings. |
-| `PokemonDetailCubit` | the route | Created inside the route: built on push, closed on pop. |
+| `PokemonDetailCubit`, `FavoritePokemonCubit` | the route | Created inside the route: built on push, closed on pop. |
 
 **Ownership rule for providers.** `BlocProvider(create:)` owns the bloc and
 *closes* it when it unmounts; `BlocProvider.value` leaves that to whoever passed
@@ -413,6 +415,10 @@ its own: a tab keeps its scroll position and its open screens while another one
 is in front, and tapping the current tab goes back to its first screen. To add a
 tab, add a branch in `routes.dart` and a destination in `AppShell`, in the same
 order.
+
+The detail screen has two routes, `/pokemon/25` and `/favorites/25`, one per tab
+that opens it. With a single one, a card tapped in the favourites would jump to
+the Pokédex tab, and back would land there.
 
 go_router picks its page builder from the type of the `MaterialApp` above it,
 and when it does not recognize one it falls back to `NoTransitionPage` for every

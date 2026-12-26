@@ -5,15 +5,15 @@ import 'package:mobile_app_starter/model/classes/pokemon.dart';
 import 'package:mobile_app_starter/screens/pokedex_screen/widgets/pokemon_card.dart';
 import 'package:mobile_app_starter/widgets/app_state_views.dart';
 
-/// Two-column grid of [PokemonCard]s, shared by the paginated list and the
-/// search results.
+/// Grid of [PokemonCard]s, shared by the paginated list, the search results and
+/// the favourites.
 ///
-/// [controller] is what separates the two uses: the paginated list passes one
-/// to drive infinite scroll, search results pass none because they are a single
-/// page and must never trigger `loadMore`.
+/// Only the paginated list passes a [controller], to drive infinite scroll: the
+/// other two are a single page and must never trigger `loadMore`.
 class PokemonGrid extends StatelessWidget {
   const PokemonGrid({
     required this.pokemonList,
+    required this.onPokemonTap,
     this.controller,
     this.header,
     this.footer,
@@ -41,6 +41,10 @@ class PokemonGrid extends StatelessWidget {
   }
 
   final List<Pokemon> pokemonList;
+
+  /// Each tab has a detail route of its own, so the screen decides where to go.
+  final ValueChanged<Pokemon> onPokemonTap;
+
   final ScrollController? controller;
 
   /// Caption above the grid, e.g. a search result count.
@@ -78,6 +82,7 @@ class PokemonGrid extends StatelessWidget {
                 return PokemonCard(
                   key: ValueKey<int>(pokemon.pokemonId),
                   pokemon: pokemon,
+                  onTap: () => onPokemonTap(pokemon),
                 );
               },
             ),

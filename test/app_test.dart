@@ -13,6 +13,11 @@ import 'helpers/fixtures.dart';
 import 'helpers/pump_app.dart';
 
 void main() {
+  Future<void> tapTab(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(NavigationDestination, label));
+    await tester.pumpAndSettle();
+  }
+
   group('MyApp', () {
     late PokemonRepository repository;
 
@@ -38,14 +43,37 @@ void main() {
       expect(find.text('Bulbasaur'), findsOneWidget);
     });
 
-    testWidgets('a tapped heart fills in', (WidgetTester tester) async {
+    testWidgets('a tapped heart adds the Pokémon to its own tab', (
+      WidgetTester tester,
+    ) async {
+      final Pokemon bulbasaur = buildPokemon(id: 1, name: 'bulbasaur');
+      when(() => repository.cachedById(1)).thenReturn(bulbasaur);
+      when(
+        () =>
+            repository.getByIds(any(), cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer((Invocation invocation) async {
+        final Set<int> ids = invocation.positionalArguments.first as Set<int>;
+        return <Pokemon>[if (ids.contains(1)) bulbasaur];
+      });
+
       await tester.pumpWidget(MyApp(pokemonRepository: repository));
       await tester.pumpAndSettle();
-
       await tester.tap(find.byTooltip('Add to favourites'));
-      await tester.pumpAndSettle();
+      await tapTab(tester, 'Favourites');
+      expect(find.widgetWithText(AppBar, 'Favourites'), findsOneWidget);
 
-      expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+      // The detail opens in this tab, not in the Pokédex one.
+      await tester.tap(find.text('Bulbasaur'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PokemonDetailScreen), findsOneWidget);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        1,
+      );
+
+      await tester.tap(find.byTooltip('Remove from favourites'));
+      await tapTab(tester, 'Favourites');
+      expect(find.textContaining('No favourites yet'), findsOneWidget);
     });
 
     testWidgets('a tab keeps its open screen until it is tapped again', (
@@ -54,10 +82,6 @@ void main() {
       when(() => repository.cachedById(1))
           .thenReturn(buildPokemon(id: 1, name: 'bulbasaur'));
       final Finder detail = find.byType(PokemonDetailScreen);
-      Future<void> tapTab(String label) async {
-        await tester.tap(find.widgetWithText(NavigationDestination, label));
-        await tester.pumpAndSettle();
-      }
 
       await tester.pumpWidget(MyApp(pokemonRepository: repository));
       await tester.pumpAndSettle();
@@ -65,11 +89,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(detail, findsOneWidget);
 
-      await tapTab('Settings');
+      await tapTab(tester, 'Settings');
       expect(detail, findsNothing);
-      await tapTab('Pokédex');
+      await tapTab(tester, 'Pokédex');
       expect(detail, findsOneWidget);
-      await tapTab('Pokédex');
+      await tapTab(tester, 'Pokédex');
       expect(detail, findsNothing);
     });
 
@@ -79,8 +103,7 @@ void main() {
       await tester.pumpWidget(MyApp(pokemonRepository: repository));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(NavigationDestination, 'Settings'));
-      await tester.pumpAndSettle();
+      await tapTab(tester, 'Settings');
       await tester.tap(find.text('Dark'));
       await tester.tap(find.text('Italiano'));
       await tester.pumpAndSettle();

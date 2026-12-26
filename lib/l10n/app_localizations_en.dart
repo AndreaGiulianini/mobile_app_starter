@@ -139,6 +139,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favoriteRemove => 'Remove from favourites';
 
   @override
+  String get favoritesTitle => 'Favourites';
+
+  @override
+  String get favoritesEmpty =>
+      'No favourites yet. Tap the heart on a Pokémon to add it here.';
+
+  @override
   String get detailHeight => 'Height';
 
   @override

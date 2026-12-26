@@ -127,6 +127,28 @@ void main() {
     }
   });
 
+  group('getByIds', () {
+    test('sorts by number and asks only for what is missing', () async {
+      stubTransport(names: <String>['a', 'b', 'c']);
+      await repository.getById(3);
+
+      final List<Pokemon> favorites = await repository.getByIds(<int>{3, 1});
+
+      expect(favorites.map((Pokemon p) => p.pokemonId), <int>[1, 3]);
+      verify(() => client.request(request: any(named: 'request'))).called(2);
+    });
+
+    test('fails when one of them cannot be fetched', () async {
+      // An id alone has no name to show, so there is nothing to degrade to.
+      stubTransport(names: <String>['a', 'b'], failingDetailIds: <int>{2});
+
+      await expectLater(
+        repository.getByIds(<int>{1, 2}),
+        throwsA(isA<ServerException>()),
+      );
+    });
+  });
+
   group('searchByName', () {
     test('returns nothing for a blank query, without any request', () async {
       stubTransport(names: <String>['pikachu']);

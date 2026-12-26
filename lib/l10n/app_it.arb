@@ -24,6 +24,8 @@
   "searchResultCount": "{count, plural, =1{1 risultato} other{{count} risultati}}",
   "favoriteAdd": "Aggiungi ai preferiti",
   "favoriteRemove": "Rimuovi dai preferiti",
+  "favoritesTitle": "Preferiti",
+  "favoritesEmpty": "Ancora nessun preferito. Tocca il cuore di un Pokémon per aggiungerlo qui.",
   "detailHeight": "Altezza",
   "detailWeight": "Peso",
   "detailTypes": "Tipi",

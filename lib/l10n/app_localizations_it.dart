@@ -139,6 +139,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get favoriteRemove => 'Rimuovi dai preferiti';
 
   @override
+  String get favoritesTitle => 'Preferiti';
+
+  @override
+  String get favoritesEmpty =>
+      'Ancora nessun preferito. Tocca il cuore di un Pokémon per aggiungerlo qui.';
+
+  @override
   String get detailHeight => 'Altezza';
 
   @override

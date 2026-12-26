@@ -8,6 +8,7 @@ import 'package:mobile_app_starter/cubit/pokemon_cubit.dart';
 import 'package:mobile_app_starter/cubit/pokemon_state.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
+import 'package:mobile_app_starter/router/routes.dart';
 import 'package:mobile_app_starter/screens/pokedex_screen/widgets/search_field.dart';
 import 'package:mobile_app_starter/widgets/app_state_views.dart';
 import 'package:mobile_app_starter/widgets/pokemon_grid.dart';
@@ -110,6 +111,7 @@ class _PokedexScreenState extends State<PokedexScreen> {
             ),
             SearchSuccess(:final List<Pokemon> results) => PokemonGrid(
               pokemonList: results,
+              onPokemonTap: (Pokemon pokemon) => _openDetail(context, pokemon),
               header: l10n.searchResultCount(results.length),
             ),
           };
@@ -118,6 +120,9 @@ class _PokedexScreenState extends State<PokedexScreen> {
     ),
   );
 }
+
+void _openDetail(BuildContext context, Pokemon pokemon) =>
+    PokemonDetailPage(id: pokemon.pokemonId).go(context);
 
 /// Replaces whatever is already showing, so two failures in a row do not
 /// queue up behind each other.
@@ -160,6 +165,8 @@ class _PokedexBody extends StatelessWidget {
                 ? AppEmptyView(message: l10n.pokedexEmpty)
                 : PokemonGrid(
                     pokemonList: pokemonList,
+                    onPokemonTap: (Pokemon pokemon) =>
+                        _openDetail(context, pokemon),
                     controller: scrollController,
                     footer: loadMoreFailed
                         ? AppLoadMoreError(
@@ -171,6 +178,7 @@ class _PokedexBody extends StatelessWidget {
                   ),
           PokemonLoadingMore(:final List<Pokemon> currentList) => PokemonGrid(
             pokemonList: currentList,
+            onPokemonTap: (Pokemon pokemon) => _openDetail(context, pokemon),
             controller: scrollController,
             footer: AppLoadingMoreIndicator(message: l10n.pokedexLoadingMore),
           ),

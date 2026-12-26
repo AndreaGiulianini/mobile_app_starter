@@ -239,6 +239,18 @@ abstract class AppLocalizations {
   /// **'Remove from favourites'**
   String get favoriteRemove;
 
+  /// Title of the favourites screen and label of its tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get favoritesTitle;
+
+  /// Shown on the favourites screen when there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet. Tap the heart on a Pokémon to add it here.'**
+  String get favoritesEmpty;
+
   /// Stat label on the detail screen.
   ///
   /// In en, this message translates to:

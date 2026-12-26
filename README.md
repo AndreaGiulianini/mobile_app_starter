@@ -16,8 +16,9 @@ design, DI lifetimes, and a routing rule that fails *silently* if you miss it.
 - **Infinite Scroll**: Pagination with parallel detail requests, bounded and cached
 - **Debounced Search**: `bloc_concurrency` `restartable()` + debounce, so typing
   issues one request and stale results can never overwrite fresh ones
-- **Favourites**: `HydratedBloc`, persisted across restarts, with `BlocSelector`
-  so toggling one heart rebuilds one widget rather than the whole grid
+- **Favourites**: a tab of their own, kept in a `HydratedBloc` across restarts,
+  with `BlocSelector` so toggling one heart rebuilds one widget rather than the
+  whole grid
 - **Detail Screen**: typed route with a path parameter, Hero transition, and a
   route-scoped Cubit
 - **Repository Layer**: `RepositoryProvider` between the blocs and the HTTP
@@ -71,6 +72,8 @@ lib/
 │   ├── pokemon_state.dart         # Sealed state hierarchy
 │   ├── pokemon_detail_cubit.dart  # Route-scoped detail loader
 │   ├── pokemon_detail_state.dart  # Sealed state hierarchy
+│   ├── favorite_pokemon_cubit.dart # Favourite ids -> Pokémon to show
+│   ├── favorite_pokemon_state.dart # Sealed state hierarchy
 │   ├── settings_cubit.dart        # HydratedCubit: theme and language
 │   └── settings_state.dart
 │
@@ -97,10 +100,12 @@ lib/
 │   └── routes.g.dart              # Generated routes
 │
 ├── screens/                        # UI screens
+│   ├── favorites_screen/
+│   │   └── favorites_screen.dart
 │   ├── pokedex_screen/
 │   │   ├── pokedex_screen.dart    # Grid, infinite scroll, search results
 │   │   └── widgets/
-│   │       ├── pokemon_card.dart  # Card, Hero source, tap -> detail
+│   │       ├── pokemon_card.dart  # Card, Hero source
 │   │       └── search_field.dart  # Dispatches one event per keystroke
 │   ├── pokemon_detail_screen/
 │   │   └── pokemon_detail_screen.dart
@@ -109,7 +114,7 @@ lib/
 │
 ├── widgets/                        # Reusable across screens
 │   ├── app_state_views.dart       # Loading / error / empty placeholders
-│   ├── pokemon_grid.dart          # Shared by the list and search results
+│   ├── pokemon_grid.dart          # Shared by the list, search and favourites
 │   ├── pokemon_type_chip.dart     # .small() and .large() variants
 │   ├── favorite_button.dart       # BlocSelector demo
 │   ├── ability_chip.dart
@@ -132,7 +137,7 @@ test/
 ├── app_test.dart                   # MyApp with its real providers
 ├── bloc/                           # SearchBloc and FavoritesBloc
 ├── core/errors/                    # Localized messages
-├── cubit/                          # PokemonCubit, PokemonDetailCubit, SettingsCubit
+├── cubit/                          # One file per cubit
 ├── l10n/                           # ARB key-parity check (en vs it)
 ├── repository/                     # Caching, hydration, partial failures
 ├── router/                         # Page-type regression test

@@ -31,6 +31,11 @@ class AppShell extends StatelessWidget {
             label: l10n.appTitle,
           ),
           NavigationDestination(
+            icon: const Icon(Icons.favorite_border),
+            selectedIcon: const Icon(Icons.favorite),
+            label: l10n.favoritesTitle,
+          ),
+          NavigationDestination(
             icon: const Icon(Icons.settings_outlined),
             selectedIcon: const Icon(Icons.settings),
             label: l10n.settingsTitle,

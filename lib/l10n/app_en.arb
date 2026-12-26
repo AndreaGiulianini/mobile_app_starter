@@ -138,6 +138,14 @@
   "@favoriteRemove": {
     "description": "Accessibility label for the favourite toggle when already favourited."
   },
+  "favoritesTitle": "Favourites",
+  "@favoritesTitle": {
+    "description": "Title of the favourites screen and label of its tab."
+  },
+  "favoritesEmpty": "No favourites yet. Tap the heart on a Pokémon to add it here.",
+  "@favoritesEmpty": {
+    "description": "Shown on the favourites screen when there are none."
+  },
   "detailHeight": "Height",
   "@detailHeight": {
     "description": "Stat label on the detail screen."

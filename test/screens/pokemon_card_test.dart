@@ -21,7 +21,7 @@ void main() {
           child: SizedBox(
             width: _gridCell.width,
             height: _gridCell.height,
-            child: PokemonCard(pokemon: pokemon),
+            child: PokemonCard(pokemon: pokemon, onTap: () {}),
           ),
         ),
       ),

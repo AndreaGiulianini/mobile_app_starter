@@ -6,14 +6,14 @@ import 'package:mobile_app_starter/core/constants/artwork.dart';
 import 'package:mobile_app_starter/core/extensions/string_extensions.dart';
 import 'package:mobile_app_starter/l10n/app_localizations.dart';
 import 'package:mobile_app_starter/model/classes/pokemon.dart';
-import 'package:mobile_app_starter/router/routes.dart';
 import 'package:mobile_app_starter/widgets/favorite_button.dart';
 import 'package:mobile_app_starter/widgets/pokemon_type_chip.dart';
 
 class PokemonCard extends StatelessWidget {
-  const PokemonCard({required this.pokemon, super.key});
+  const PokemonCard({required this.pokemon, required this.onTap, super.key});
 
   final Pokemon pokemon;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +34,7 @@ class PokemonCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => PokemonDetailPage(id: pokemon.pokemonId).go(context),
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

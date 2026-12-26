@@ -24,6 +24,7 @@ void main() {
         await tester.pumpApp(
           Scaffold(
             body: PokemonGrid(
+              onPokemonTap: (_) {},
               pokemonList: <Pokemon>[
                 buildPokemon(
                   id: 25,
